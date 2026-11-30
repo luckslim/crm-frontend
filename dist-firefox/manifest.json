@@ -1,0 +1,10 @@
+{
+  "manifest_version": 3,
+  "name": "App",
+  "version": "1.0.0",
+  "description": "Aplicativo exibido na barra lateral do navegador.",
+  "sidebar_action": {
+    "default_title": "Abrir painel do App",
+    "default_panel": "index.html"
+  }
+}
