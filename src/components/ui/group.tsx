@@ -88,7 +88,7 @@ export default function Group() {
 
           <Dialog>
             <DialogTrigger>
-              <Button variant={"outline"} size={"xs"} className="bg-slate-200">
+              <Button variant={"outline"} size={"xs"} className="bg-slate-200 text-muted-foreground">
                 Novo grupo
                 <PlusIcon />
               </Button>

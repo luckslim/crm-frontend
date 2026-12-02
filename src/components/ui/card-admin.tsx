@@ -14,8 +14,41 @@ import {
   DialogTitle,
   DialogTrigger,
 } from "./dialog";
+import * as z from "zod";
+import { Axios } from "@/utils/axios";
+import { useQuery } from "@tanstack/react-query";
+import Cookies from "js-cookie";
+
+const admin = z.object({
+  Id: z.string(),
+  name: z.string(),
+  email: z.string(),
+});
+
+type Admin = z.infer<typeof admin>;
 
 export default function Admin() {
+  const {
+    data: dataAdmin,
+    // isLoading,
+    // error,
+  } = useQuery({
+    queryKey: ["admin"],
+    queryFn: handleGetAdminAuth,
+  });
+
+  async function handleGetAdminAuth(): Promise<Admin> {
+    const access_token = Cookies.get("token");
+
+    const response = await Axios.get("/admin", {
+      headers: {
+        Authorization: `Bearer ${access_token}`,
+      },
+    });
+
+    return admin.parse(response.data);
+  }
+
   return (
     <>
       <div className="flex p-4 items-center justify-between shadow-xl rounded-md">
@@ -26,12 +59,12 @@ export default function Admin() {
           </Avatar>
           <div className="grid">
             <span className="flex gap-1 font-bold">
-              Nome
+              {dataAdmin?.name}
               <Badge className="bg-green-50 text-green-700 dark:bg-green-950 dark:text-green-300">
                 Disponível
               </Badge>
             </span>
-            <small className="text-muted-foreground">nome@nome.com</small>
+            <small className="text-muted-foreground">{dataAdmin?.email}</small>
           </div>
         </div>
         {/* dialog admin */}
@@ -48,7 +81,7 @@ export default function Admin() {
             <div className="grid gap-4 p-4 shadow-xl rounded-md">
               <div className="flex p-4 gap-2 items-center justify-between  hover:opacity-60 rounded-md cursor-pointer border-b-2">
                 <p>Editar dados do Usuários</p>
-                <UserRoundCog className="  rounded-md cursor-pointer" />
+                <UserRoundCog className="rounded-md cursor-pointer" />
               </div>
               <div className="flex p-4 gap-2 items-center justify-between  hover:opacity-60 rounded-md cursor-pointer border-b-2">
                 <p>Status de Assinatura</p>

@@ -12,6 +12,7 @@ import { useNavigate } from "react-router-dom";
 import { Axios } from "@/utils/axios";
 import { NotificationFail, NotificationSuccess } from "@/utils/notification";
 import * as z from "zod";
+import { ToastContainer } from "react-toastify";
 
 const registerSchema = z
   .object({
@@ -40,8 +41,8 @@ export default function RegisterPage() {
 
   async function handleRegister(data: Register) {
     try {
-      await Axios.post("/register", {
-        name: data.name,
+      await Axios.post("/create/admin", {
+        adminName: data.name,
         email: data.email,
         password: data.password,
       });
@@ -80,6 +81,7 @@ export default function RegisterPage() {
           </p>
         </div>
         <div className="p-2">
+          <ToastContainer />
           <form
             onSubmit={handleSubmit(handleRegister)}
             className="grid p-10 gap-8  bg-white rounded-md shadow-md"

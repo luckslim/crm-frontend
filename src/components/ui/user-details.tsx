@@ -3,6 +3,7 @@ import { ArrowLeftIcon, CheckIcon, SquarePenIcon, XIcon } from "lucide-react";
 import { useState } from "react";
 import { useForm } from "react-hook-form";
 import z from "zod";
+import RecordDetails from "./record-details";
 
 type UserDetailsProps = {
   id: string;
@@ -25,8 +26,9 @@ const initialUserData: UserFormData = {
 // Exibe os dados do usuário e permite editá-los individualmente.
 export default function UserDetails({ id, onBack }: UserDetailsProps) {
   const [userData, setUserData] = useState(initialUserData);
-  const [editingField, setEditingField] =
-    useState<EditableUserField | null>(null);
+  const [editingField, setEditingField] = useState<EditableUserField | null>(
+    null,
+  );
 
   const {
     register,
@@ -109,9 +111,7 @@ export default function UserDetails({ id, onBack }: UserDetailsProps) {
                   className="w-full text-muted-foreground border-b outline-none border-b-slate-500"
                 />
                 {errors.name && (
-                  <small className="text-red-500">
-                    {errors.name.message}
-                  </small>
+                  <small className="text-red-500">{errors.name.message}</small>
                 )}
                 <div className="flex justify-end gap-2">
                   <button
@@ -165,9 +165,7 @@ export default function UserDetails({ id, onBack }: UserDetailsProps) {
                   className="w-full text-muted-foreground border-b outline-none border-b-slate-500"
                 />
                 {errors.phone && (
-                  <small className="text-red-500">
-                    {errors.phone.message}
-                  </small>
+                  <small className="text-red-500">{errors.phone.message}</small>
                 )}
                 <div className="flex justify-end gap-2">
                   <button
@@ -205,6 +203,7 @@ export default function UserDetails({ id, onBack }: UserDetailsProps) {
           )}
         </div>
       </div>
+      <RecordDetails />
     </div>
   );
 }

@@ -1,5 +1,5 @@
 import { zodResolver } from "@hookform/resolvers/zod";
-import { BoxIcon, CogIcon, PlusIcon, SearchIcon, XIcon } from "lucide-react";
+import { BookmarkIcon, BoxIcon, CheckIcon, CogIcon, PlusIcon, SearchIcon, XIcon } from "lucide-react";
 import { useState } from "react";
 import { useForm } from "react-hook-form";
 import z from "zod";
@@ -11,6 +11,8 @@ import {
   SheetHeader,
   SheetTitle,
 } from "./sheet";
+import { Button } from "./button";
+import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger } from "./dialog";
 
 const modelNameSchema = z.object({
   name: z.string().trim().min(1, "O nome do modelo é obrigatório"),
@@ -50,7 +52,71 @@ export default function Model() {
         </InputGroup>
       </div>
       <div className="grid gap-2 p-4 shadow-xl rounded-lg">
-        <p>Modelo</p>
+        <div className="flex items-center justify-between gap-2">
+          <p>Modelo</p>
+          <Dialog>
+            <DialogTrigger >
+              <Button variant={"outline"} size={"xs"} className="bg-slate-200 text-muted-foreground">
+                Novo Modelo
+                <PlusIcon />
+              </Button>
+            </DialogTrigger>
+            <DialogContent>
+              <DialogHeader>
+                <DialogTitle className="flex text-accent-foreground items-center">
+                  Novo Modelo <BookmarkIcon size={20} />
+                </DialogTitle>
+                <DialogDescription className=" flex text-muted-foreground items-center">
+                  Crie novos Modelos e mude seu fluxo de trabalho
+                </DialogDescription>  
+              </DialogHeader>
+
+              <form
+                // onSubmit={handleGroupFormSubmit(handleNewGroup)}
+                className="flex w-full items-center justify-around p-4 gap-2 shadow-md"
+              >
+                <input
+                  type="hidden"
+                  // {...registerGroup("id")}
+                  value={"fsdfsdfsdfsdfsdfsd"}
+                />
+                {/* {groupErrors.id?.message} */}
+                <input
+                  type="text"
+                  // {...registerGroup("name")}
+                  aria-label="Nome do grupo"
+                  // aria-invalid={Boolean(groupErrors.name)}
+                  className="w-full text-muted-foreground text-[12px] p-2 bg-white border outline-none focus:border-primary focus:ring-0 rounded-[4px]"
+                />
+                {/* {groupErrors.name && ( */}
+                  <small className="text-red-500">
+                    {/* {groupErrors.name.message} */}
+                  </small>
+                {/* )} */}
+
+                <input
+                  type="color"
+                  // {...registerGroup("color")}
+                  aria-label="Cor do grupo"
+                  // aria-invalid={Boolean(groupErrors.color)}
+                  className="h-9 w-12 cursor-pointer rounded border bg-white p-1"
+                />
+                {/* {groupErrors.color && ( */}
+                  <small className="text-red-500">
+                    {/* {groupErrors.color.message} */}
+                  </small>
+                {/* )} */}
+
+                <button
+                  type="submit"
+                  className="flex text-center bg-slate-950 text-slate-50 rounded-[4px] p-2"
+                >
+                  <CheckIcon size={20} />
+                </button>
+              </form>
+            </DialogContent>
+          </Dialog>
+        </div>
         <div className="flex gap-2 items-center">
           <Sheet open={open} onOpenChange={setOpen}>
             <div
@@ -107,7 +173,7 @@ export default function Model() {
                 </>
               )}
             </div>
-            <SheetContent>
+            <SheetContent side="top">
               <SheetHeader>
                 <SheetTitle>Are you absolutely sure?</SheetTitle>
                 <SheetDescription>
