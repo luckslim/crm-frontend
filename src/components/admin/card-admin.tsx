@@ -1,26 +1,13 @@
-import {
-  CogIcon,
-  CreditCardIcon,
-  GripIcon,
-  LogOutIcon,
-  SettingsIcon,
-  UserIcon,
-} from "lucide-react";
-import { Avatar, AvatarFallback, AvatarImage } from "./avatar";
-import { Badge } from "./badge";
+import { CogIcon, GripIcon } from "lucide-react";
+import { Avatar, AvatarFallback, AvatarImage } from "../ui/avatar";
+import { Badge } from "../ui/badge";
 import * as z from "zod";
 import { Axios } from "@/utils/axios";
 import { useQuery } from "@tanstack/react-query";
 import Cookies from "js-cookie";
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuSeparator,
-  DropdownMenuTrigger,
-} from "./dropdown-menu";
-import { useNavigate } from "react-router-dom";
+import { DropdownMenu, DropdownMenuTrigger } from "../ui/dropdown-menu";
 import { truncateText } from "@/utils/text-small";
+import DropDownAdmin from "./drop-down-admin";
 
 const admin = z.object({
   Id: z.string(),
@@ -31,7 +18,6 @@ const admin = z.object({
 type Admin = z.infer<typeof admin>;
 
 export default function Admin() {
-  const navigate = useNavigate();
   const { data: dataAdmin, error } = useQuery({
     queryKey: ["admin"],
     queryFn: handleGetAdminAuth,
@@ -49,10 +35,6 @@ export default function Admin() {
     return admin.parse(response.data);
   }
 
-  async function handleLogout() {
-    Cookies.remove("token");
-    navigate("/login");
-  }
   return (
     <>
       {error ? (
@@ -74,7 +56,8 @@ export default function Admin() {
               </span>
 
               <small className="flex items-center gap-2 text-muted-foreground">
-                {dataAdmin?.email} <GripIcon size={10}/> {truncateText(dataAdmin?.Id)}
+                {dataAdmin?.email} <GripIcon size={10} />{" "}
+                {truncateText(dataAdmin?.Id)}
               </small>
             </div>
           </div>
@@ -85,30 +68,7 @@ export default function Admin() {
                 <CogIcon size={23} />
               </button>
             </DropdownMenuTrigger>
-
-            <DropdownMenuContent>
-              <DropdownMenuItem>
-                <UserIcon />
-                Profile
-              </DropdownMenuItem>
-
-              <DropdownMenuItem>
-                <CreditCardIcon />
-                Billing
-              </DropdownMenuItem>
-
-              <DropdownMenuItem>
-                <SettingsIcon />
-                Settings
-              </DropdownMenuItem>
-
-              <DropdownMenuSeparator />
-
-              <DropdownMenuItem onClick={handleLogout} variant="destructive">
-                <LogOutIcon />
-                Log out
-              </DropdownMenuItem>
-            </DropdownMenuContent>
+            <DropDownAdmin />
           </DropdownMenu>
         </div>
       )}

@@ -3,29 +3,34 @@ import {
   BoxIcon,
   CheckIcon,
   CogIcon,
+  FaceNeutralIcon,
   PlusIcon,
   SearchIcon,
   XIcon,
 } from "lucide-react";
-import { useState } from "react";
+import { useContext, useState } from "react";
 import { useForm } from "react-hook-form";
 import z from "zod";
-import { InputGroup, InputGroupAddon, InputGroupInput } from "./input-group";
+import {
+  InputGroup,
+  InputGroupAddon,
+  InputGroupInput,
+} from "../ui/input-group";
 import {
   Sheet,
   SheetContent,
   SheetDescription,
   SheetHeader,
   SheetTitle,
-} from "./sheet";
-import { Button } from "./button";
+} from "../ui/sheet";
+import { Button } from "../ui/button";
 import {
   Dialog,
   DialogContent,
   DialogHeader,
   DialogTitle,
   DialogTrigger,
-} from "./dialog";
+} from "../ui/dialog";
 
 import Cookies from "js-cookie";
 import { Axios } from "@/utils/axios";
@@ -34,6 +39,7 @@ import { ToastContainer } from "react-toastify";
 import axios from "axios";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { truncateText } from "@/utils/text-small";
+import { AppContext } from "@/utils/app-context";
 
 const model = z.object({
   Id: z.string().optional(),
@@ -42,6 +48,8 @@ const model = z.object({
 
 type Model = z.infer<typeof model>;
 export default function Model() {
+  const { modelState, handleSetModelState } = useContext(AppContext);
+
   const [isEditingModelName, setIsEditingModelName] = useState(false);
 
   const [open, setOpen] = useState(false);
@@ -50,6 +58,16 @@ export default function Model() {
 
   const editModelMutation = useMutation({
     mutationFn: handleEditModel,
+
+    onSuccess: () => {
+      queryClient.invalidateQueries({
+        queryKey: ["model"],
+      });
+    },
+  });
+
+  const RegisterModelMutation = useMutation({
+    mutationFn: handleRegisterModel,
 
     onSuccess: () => {
       queryClient.invalidateQueries({
@@ -76,6 +94,10 @@ export default function Model() {
         Authorization: `Bearer ${access_token}`,
       },
     });
+
+    handleSetModelState({ Id: response.data.Id });
+
+    console.log("modelState", modelState);
 
     return model.parse(response.data);
   }
@@ -124,6 +146,8 @@ export default function Model() {
       );
 
       NotificationSuccess("Model Editada!", response.data.message);
+
+      setIsEditingModelName(false);
     } catch (error) {
       if (axios.isAxiosError(error)) {
         NotificationFail(
@@ -170,7 +194,9 @@ export default function Model() {
               </DialogHeader>
 
               <form
-                onSubmit={handleSubmit(handleRegisterModel)}
+                onSubmit={handleSubmit((data) =>
+                  RegisterModelMutation.mutate(data),
+                )}
                 className="flex w-full items-center justify-around p-4 gap-2 shadow-md"
               >
                 <input
@@ -189,83 +215,95 @@ export default function Model() {
             </DialogContent>
           </Dialog>
         </div>
-        <div className="flex gap-2 items-center">
-          <Sheet open={open} onOpenChange={setOpen}>
-            <div
-              onClick={() => {
-                if (!isEditingModelName) {
-                  setOpen(true);
-                }
-              }}
-              className="w-full p-2 flex items-center border shadow-md gap-2 rounded-bl-[4px] rounded-tl-[4px] hover:opacity-60"
-            >
-              <BoxIcon size={20} />
-              {isEditingModelName ? (
-                <form
-                  onSubmit={handleSubmit((data) =>
-                    editModelMutation.mutate(data),
-                  )}
-                  onClick={(event) => event.stopPropagation()}
-                  className="flex w-full items-center gap-2"
-                >
-                  <div className="grid w-full gap-1">
-                    <input
-                      type="text"
-                      {...register("company")}
-                      aria-label="Nome do modelo"
-                      className="w-full  text-muted-foreground text-[12px] p-2 bg-white border outline-none focus:border-primary focus:ring-0 rounded-[4px]"
-                    />
-                  </div>
-                  <div className="flex shrink-0 gap-2 bg-slate-100 p-2 rounded-2xl">
-                    <button
-                      type="button"
-                      onClick={handleCancelModelNameEdit}
-                      aria-label="Cancelar edição do nome do modelo"
-                      className="p-2 border shadow-md bg-slate-50 rounded-bl-[4px] rounded-tl-[4px] hover:opacity-60"
-                    >
-                      <XIcon size={16} />
-                    </button>
-                    <button
-                      type="submit"
-                      aria-label="Confirmar nome do modelo"
-                      className="p-2 border shadow-md bg-slate-50 rounded-br-[4px] rounded-tr-[4px] hover:opacity-60"
-                    >
-                      <PlusIcon size={16} />
-                    </button>
-                  </div>
-                </form>
-              ) : (
-                <>
-                  <span>{truncateText(dataModel?.company)}</span>
-                  <small className="text-muted-foreground">
-                    {truncateText(dataModel?.Id)}
-                  </small>
-                </>
-              )}
-            </div>
-            <SheetContent side="top">
-              <SheetHeader>
-                <SheetTitle>Are you absolutely sure?</SheetTitle>
-                <SheetDescription>
-                  This action cannot be undone.
-                </SheetDescription>
-              </SheetHeader>
-            </SheetContent>
-          </Sheet>
-          {!isEditingModelName && (
-            <button
-              type="button"
-              onClick={() => {
-                //reset({ name: modelName });
-                setIsEditingModelName(true);
-              }}
-              aria-label="Editar nome do modelo"
-              className="p-2 border shadow-md rounded-br-[4px] rounded-tr-[4px] hover:opacity-60"
-            >
-              <CogIcon />
-            </button>
-          )}
-        </div>
+
+        {dataModel ? (
+          <div className="flex gap-2 items-center">
+            <Sheet open={open} onOpenChange={setOpen}>
+              <div
+                onClick={() => {
+                  if (!isEditingModelName) {
+                    setOpen(true);
+                  }
+                }}
+                className="w-full p-2 flex items-center border shadow-md gap-2 rounded-bl-[4px] rounded-tl-[4px] hover:opacity-60"
+              >
+                <BoxIcon size={20} />
+                {isEditingModelName ? (
+                  <form
+                    onSubmit={handleSubmit((data) =>
+                      editModelMutation.mutate(data),
+                    )}
+                    onClick={(event) => event.stopPropagation()}
+                    className="flex w-full items-center gap-2"
+                  >
+                    <div className="grid w-full gap-1">
+                      <input
+                        type="text"
+                        {...register("company")}
+                        aria-label="Nome do modelo"
+                        className="w-full  text-muted-foreground text-[12px] p-2 bg-white border outline-none focus:border-primary focus:ring-0 rounded-[4px]"
+                      />
+                    </div>
+                    <div className="flex shrink-0 gap-2 bg-slate-100 p-2 rounded-2xl">
+                      <button
+                        type="button"
+                        onClick={handleCancelModelNameEdit}
+                        aria-label="Cancelar edição do nome do modelo"
+                        className="p-2 border shadow-md bg-slate-50 rounded-bl-[4px] rounded-tl-[4px] hover:opacity-60"
+                      >
+                        <XIcon size={16} />
+                      </button>
+                      <button
+                        type="submit"
+                        aria-label="Confirmar nome do modelo"
+                        className="p-2 border shadow-md bg-slate-50 rounded-br-[4px] rounded-tr-[4px] hover:opacity-60"
+                      >
+                        <PlusIcon size={16} />
+                      </button>
+                    </div>
+                  </form>
+                ) : (
+                  <>
+                    <span>{truncateText(dataModel?.company)}</span>
+                    <small className="text-muted-foreground">
+                      {truncateText(dataModel?.Id)}
+                    </small>
+                  </>
+                )}
+              </div>
+              <SheetContent side="top">
+                <SheetHeader>
+                  <SheetTitle>Are you absolutely sure?</SheetTitle>
+                  <SheetDescription>
+                    This action cannot be undone.
+                  </SheetDescription>
+                </SheetHeader>
+              </SheetContent>
+            </Sheet>
+            {!isEditingModelName && (
+              <button
+                type="button"
+                onClick={() => {
+                  //reset({ name: modelName });
+                  setIsEditingModelName(true);
+                }}
+                aria-label="Editar nome do modelo"
+                className="p-2 border shadow-md rounded-br-[4px] rounded-tr-[4px] hover:opacity-60"
+              >
+                <CogIcon />
+              </button>
+            )}
+          </div>
+        ) : (
+          <div className="grid gap-1 shadow-md rounded-md p-2">
+            <p className="flex gap-2 items-center text-accent-foreground">
+              Não há modelos <FaceNeutralIcon size={20} />
+            </p>
+            <small className="flex gap-2 items-center text-muted-foreground">
+              Pesquise um Modelo ou Crie seu próprio modelo de trabalho
+            </small>
+          </div>
+        )}
       </div>
     </>
   );

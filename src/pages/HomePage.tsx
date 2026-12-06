@@ -1,6 +1,6 @@
-import Model from "@/components/ui/model";
-import Group from "@/components/ui/group";
-import Admin from "@/components/ui/card-admin";
+import Model from "@/components/model/model";
+import Group from "@/components/group/group";
+import Admin from "@/components/admin/card-admin";
 import Navigate from "@/components/ui/navigate";
 
 export default function HomePage() {
