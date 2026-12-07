@@ -39,3 +39,9 @@ O Firefox usa seu próprio formato de sidebar; não carregue nele o build `dist/
 Depois de alterar o código, execute o build correspondente ao navegador e recarregue a extensão.
 
 O manifesto do Chrome e Edge fica em `public/manifest.json` e é copiado para `dist/`; o manifesto do Firefox fica em `extension/manifest.firefox.json`. A largura do painel é controlada pelo navegador e pode ser ajustada pelo usuário; a extensão não consegue impor uma porcentagem mínima da janela. Chrome e Edge usam a permissão `sidePanel`; o Firefox usa `sidebar_action`.
+
+## Buscar contato do WhatsApp Web
+
+O build gera `whatsapp-content.js` junto à aplicação. No Chrome/Edge, carregue ou recarregue a extensão, abra `https://web.whatsapp.com/`, selecione uma conversa individual e acesse a funcionalidade **FindClient** no painel. A coleta ocorre uma vez ao abrir a funcionalidade; grupos e dados que não puderem ser identificados são reportados sem inventar valores.
+
+O WhatsApp Web não oferece uma API pública para esses dados. A extração usa apenas o DOM: se o telefone não estiver no cabeçalho, o Content Script abre as informações do contato e procura o número exibido no painel/tela de detalhes por até 2,5 segundos. A foto depende de uma imagem de avatar presente no cabeçalho e a URL pode expirar. Alterações no DOM do WhatsApp podem exigir atualização dos seletores centralizados em `src/features/whatsapp/content/contact-selectors.ts`.

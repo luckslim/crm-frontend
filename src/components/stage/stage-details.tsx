@@ -2,7 +2,7 @@ import { truncateText } from "@/utils/text-small";
 import { ArrowLeftIcon, CogIcon, PlusIcon, SquareIcon } from "lucide-react";
 import { Button } from "../ui/button";
 import { useContext } from "react";
-import FindClient from "../ui/find-client";
+import FindClient from "../client/find-client";
 import { AppContext } from "@/utils/app-context";
 
 type stageProps = {

@@ -3,9 +3,37 @@ import { resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import tailwindcss from '@tailwindcss/vite'
 import react from '@vitejs/plugin-react'
-import { defineConfig } from 'vite'
+import { build, defineConfig } from 'vite'
 
 const projectRoot = fileURLToPath(new URL('.', import.meta.url))
+
+function whatsappContentScript() {
+  let outputDir = resolve(projectRoot, 'dist')
+
+  return {
+    name: 'whatsapp-content-script',
+    configResolved(config: { root: string; build: { outDir: string } }) {
+      outputDir = resolve(config.root, config.build.outDir)
+    },
+    async closeBundle() {
+      await build({
+        configFile: false,
+        root: projectRoot,
+        logLevel: 'warn',
+        build: {
+          outDir: outputDir,
+          emptyOutDir: false,
+          lib: {
+            entry: resolve(projectRoot, 'src/features/whatsapp/content/whatsapp-content.ts'),
+            name: 'WhatsAppContent',
+            formats: ['iife'],
+            fileName: () => 'whatsapp-content.js',
+          },
+        },
+      })
+    },
+  }
+}
 
 export default defineConfig(({ mode }) => {
   const isFirefox = mode === 'firefox'
@@ -20,6 +48,7 @@ export default defineConfig(({ mode }) => {
     plugins: [
       react(),
       tailwindcss(),
+      whatsappContentScript(),
       ...(isFirefox
         ? [
             {

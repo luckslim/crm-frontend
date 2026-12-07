@@ -4,6 +4,14 @@
   "version": "1.0.0",
   "description": "Aplicativo exibido no painel lateral do navegador.",
   "permissions": ["sidePanel"],
+  "host_permissions": ["https://web.whatsapp.com/*"],
+  "content_scripts": [
+    {
+      "matches": ["https://web.whatsapp.com/*"],
+      "js": ["whatsapp-content.js"],
+      "run_at": "document_idle"
+    }
+  ],
   "action": {
     "default_title": "Abrir painel do App"
   },
