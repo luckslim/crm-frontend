@@ -1,9 +1,24 @@
 import { truncateText } from "@/utils/text-small";
-import { ArrowLeftIcon, CogIcon, PlusIcon, SquareIcon } from "lucide-react";
+import { zodResolver } from "@hookform/resolvers/zod";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import axios from "axios";
+import Cookies from "js-cookie";
+import {
+  ArrowLeftIcon,
+  PlusIcon,
+  SquareIcon,
+  UserRound,
+  XIcon,
+} from "lucide-react";
+import { useForm, useWatch } from "react-hook-form";
+import { z } from "zod";
 import { Button } from "../ui/button";
 import { useContext } from "react";
 import FindClient from "../client/find-client";
 import { AppContext } from "@/utils/app-context";
+import { Axios } from "@/utils/axios";
+import { NotificationFail, NotificationSuccess } from "@/utils/notification";
+import ClientDetails from "../client/client-details";
 
 type stageProps = {
   Id?: string;
@@ -11,16 +26,120 @@ type stageProps = {
   color: string;
 };
 
-export function StageDetails({ Id, color, name }: stageProps) {
-  const { handleSetSelectedStage, handleSetClient, client } = useContext(AppContext);
+const clientsSchema = z.array(
+  z.object({
+    Id: z.string().min(1),
+    name: z.string().min(1),
+  }),
+);
 
-  if (client == true) {
-    return (
-      <>
-        <FindClient />
-      </>
-    );
+const clientFilterSchema = z.object({
+  search: z.string(),
+});
+
+type Clients = z.infer<typeof clientsSchema>;
+type ClientFilter = z.infer<typeof clientFilterSchema>;
+
+export function StageDetails({ Id, color, name }: stageProps) {
+  const {
+    handleSetSelectedStage,
+    selectedGroupId,
+    handleSetClient,
+    client,
+    handleSetClientCredential,
+    clientState,
+  } = useContext(AppContext);
+  const { control, register } = useForm<ClientFilter>({
+    resolver: zodResolver(clientFilterSchema),
+    defaultValues: { search: "" },
+  });
+
+  const search = useWatch({ control, name: "search" })
+    .trim()
+    .toLocaleLowerCase();
+  const queryClient = useQueryClient();
+
+  const {
+    data: clients,
+    error,
+    isPending,
+  } = useQuery({
+    queryKey: ["clients", "stage", Id],
+    queryFn: async (): Promise<Clients> => {
+      if (!Id) {
+        throw new Error("O ID da etapa não está disponível.");
+      }
+
+      try {
+        const accessToken = Cookies.get("token");
+        const response = await Axios.get(`/admin/clients/by-stage/${Id}`, {
+          headers: { Authorization: `Bearer ${accessToken}` },
+        });
+        return clientsSchema.parse(response.data);
+      } catch (requestError) {
+        NotificationFail(
+          "Falha ao carregar clientes",
+          axios.isAxiosError(requestError)
+            ? String(
+                requestError.response?.data?.message || requestError.message,
+              )
+            : requestError instanceof Error
+              ? requestError.message
+              : "Ocorreu um erro inesperado.",
+        );
+        throw requestError;
+      }
+    },
+    enabled: Boolean(Id) && !client,
+    retry: false,
+  });
+
+  const deleteStageMutation = useMutation({
+    mutationFn: async () => {
+      if (!Id) {
+        throw new Error("O ID da etapa não está disponível.");
+      }
+
+      try {
+        const accessToken = Cookies.get("token");
+        await Axios.delete(`/admin/stages/${Id}`, {
+          headers: { Authorization: `Bearer ${accessToken}` },
+        });
+      } catch (requestError) {
+        NotificationFail(
+          "Falha ao excluir etapa",
+          axios.isAxiosError(requestError)
+            ? String(
+                requestError.response?.data?.message || requestError.message,
+              )
+            : requestError instanceof Error
+              ? requestError.message
+              : "Ocorreu um erro inesperado.",
+        );
+        throw requestError;
+      }
+    },
+    onSuccess: () => {
+      NotificationSuccess("Etapa excluída!");
+      void queryClient.invalidateQueries({
+        queryKey: ["stage", selectedGroupId],
+      });
+      queryClient.removeQueries({ queryKey: ["clients", "stage", Id] });
+      handleSetSelectedStage(null);
+    },
+  });
+
+  const filteredClients = clients?.filter((item) =>
+    item.name.toLocaleLowerCase().includes(search),
+  );
+
+  if (clientState) {
+    return <ClientDetails name={clientState.name} Id={clientState.Id} />;
   }
+  if (client) {
+    return <FindClient />;
+  }
+
   return (
     <>
       <div className="flex items-center gap-2 shadow-md p-2">
@@ -33,15 +152,27 @@ export function StageDetails({ Id, color, name }: stageProps) {
         <div className="flex gap-2 items-center">
           <SquareIcon fill={color} color={color} size={20} />
           <p className="text-accent-foreground">{truncateText(name)}</p>
-          <small className="text-muted-foreground">{truncateText(Id)}</small>
+          <small className="text-muted-foreground">{truncateText(Id)?.slice(0,4)}</small>
         </div>
+        <button
+          type="button"
+          onClick={() => deleteStageMutation.mutate()}
+          disabled={!Id || deleteStageMutation.isPending}
+          aria-label={`Excluir etapa ${name}`}
+          className="flex cursor-pointer items-center gap-2 rounded-[4px] bg-red-300 px-2 text-red-800 shadow-md disabled:cursor-not-allowed disabled:opacity-50"
+        >
+          <small>
+            {deleteStageMutation.isPending ? "Excluindo..." : "Deletar"}
+          </small>
+          <XIcon size={16} />
+        </button>
       </div>
 
       <div className="flex px-4 items-center justify-between gap-2">
         <p className="text-muted-foreground">Clientes</p>
         <Button
           variant={"outline"}
-          onClick={handleSetClient}
+          onClick={() => handleSetClient()}
           size={"xs"}
           className="bg-slate-200 text-muted-foreground"
         >
@@ -49,21 +180,61 @@ export function StageDetails({ Id, color, name }: stageProps) {
           <PlusIcon />
         </Button>
       </div>
-      <div className="grid p-2 gap-1">
-        <div className="flex">
-          <div className="flex p-2 items-center w-full gap-2 shadow-md ">
-            <img
-              src="https://github.com/shadcn.png"
-              className="w-6 h-6 rounded-md"
+
+      {!Id ? (
+        <p role="alert" className="p-2 text-sm text-destructive">
+          Não foi possível carregar os clientes sem o ID da etapa.
+        </p>
+      ) : isPending ? (
+        <p role="status" className="p-2 text-sm text-muted-foreground">
+          Carregando clientes...
+        </p>
+      ) : error ? (
+        <p role="alert" className="p-2 text-sm text-destructive">
+          Não foi possível carregar os clientes:{" "}
+          {axios.isAxiosError(error)
+            ? String(error.response?.data?.message || error.message)
+            : error instanceof Error
+              ? error.message
+              : "Ocorreu um erro inesperado."}
+        </p>
+      ) : (
+        <div className="grid gap-2 p-2">
+          {clients && clients.length > 0 && (
+            <input
+              {...register("search")}
+              type="search"
+              aria-label="Buscar clientes da etapa"
+              placeholder="Buscar cliente..."
+              className="h-9 rounded-[4px] border p-2 text-sm outline-none focus:border-primary"
             />
-            <p className="text-accent-foreground">Nome</p>
-            <small className="text-muted-foreground">312-3123</small>
-          </div>
-          <div className="flex p-2 text-muted-foreground shadow-md items-center">
-            <CogIcon />
-          </div>
+          )}
+          {filteredClients?.length ? (
+            filteredClients.map((item) => (
+              <div key={item.Id} className="flex">
+                <div
+                  onClick={() => handleSetClientCredential(item)}
+                  className="flex w-full items-center gap-2 p-2 shadow-md cursor-pointer hover:opacity-60"
+                >
+                  <div className="flex h-6 w-6 items-center justify-center rounded-md bg-muted">
+                    <UserRound size={16} className="text-muted-foreground" />
+                  </div>
+                  <p className="text-accent-foreground">{item.name}</p>
+                  <small className="text-muted-foreground">
+                    {truncateText(item.Id)}
+                  </small>
+                </div>
+              </div>
+            ))
+          ) : (
+            <p role="status" className="p-2 text-sm text-muted-foreground">
+              {clients?.length
+                ? "Nenhum cliente corresponde à busca."
+                : "Ainda não há clientes nesta etapa."}
+            </p>
+          )}
         </div>
-      </div>
+      )}
     </>
   );
 }

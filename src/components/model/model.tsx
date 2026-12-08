@@ -12,11 +12,6 @@ import { useContext, useState } from "react";
 import { useForm } from "react-hook-form";
 import z from "zod";
 import {
-  InputGroup,
-  InputGroupAddon,
-  InputGroupInput,
-} from "../ui/input-group";
-import {
   Sheet,
   SheetContent,
   SheetDescription,
@@ -164,13 +159,98 @@ export default function Model() {
   return (
     <>
       <ToastContainer />
-      <div>
-        <InputGroup>
-          <InputGroupInput placeholder="Buscar Modelos de Trabalho..." />
-          <InputGroupAddon>
-            <SearchIcon />
-          </InputGroupAddon>
-        </InputGroup>
+      <div className="grid gap-2">
+        <div className="flex gap-2 items-center">
+          <input
+            placeholder="Oque você está procurando?"
+            type="text"
+            className="w-full outline-none p-2 border-b text-muted-foreground border-slate-400 "
+          />
+          <select name="" id="" className="p-1 text-muted-foreground">
+            <option value="model">Modelo</option>
+            <option value="client">Client</option>
+          </select>
+          <button className="p-2 shadow-md text-muted-foreground rounded-[4px] hover:opacity-60 cursor-pointer">
+            <SearchIcon size={20} />
+          </button>
+        </div>
+        <div className="p-2 pr-3 max-h-[50vh] overflow-auto">
+          <span className="flex gap-2 shadow-md p-2 items-center text-muted-foreground rounded-[4px] hover:opacity-60 cursor-pointer">
+            <BoxIcon size={20} />
+            <p>model</p>
+            <small>{crypto.randomUUID()}</small>
+          </span>
+          <span className="flex gap-2 shadow-md p-2 items-center text-muted-foreground rounded-[4px] hover:opacity-60 cursor-pointer">
+            <BoxIcon size={20} />
+            <p>model</p>
+            <small>{crypto.randomUUID()}</small>
+          </span>
+          <span className="flex gap-2 shadow-md p-2 items-center text-muted-foreground rounded-[4px] hover:opacity-60 cursor-pointer">
+            <BoxIcon size={20} />
+            <p>model</p>
+            <small>{crypto.randomUUID()}</small>
+          </span>
+          <span className="flex gap-2 shadow-md p-2 items-center text-muted-foreground rounded-[4px] hover:opacity-60 cursor-pointer">
+            <BoxIcon size={20} />
+            <p>model</p>
+            <small>{crypto.randomUUID()}</small>
+          </span>
+          <span className="flex gap-2 shadow-md p-2 items-center text-muted-foreground rounded-[4px] hover:opacity-60 cursor-pointer">
+            <BoxIcon size={20} />
+            <p>model</p>
+            <small>{crypto.randomUUID()}</small>
+          </span>
+          <span className="flex gap-2 shadow-md p-2 items-center text-muted-foreground rounded-[4px] hover:opacity-60 cursor-pointer">
+            <BoxIcon size={20} />
+            <p>model</p>
+            <small>{crypto.randomUUID()}</small>
+          </span>
+          <span className="flex gap-2 shadow-md p-2 items-center text-muted-foreground rounded-[4px] hover:opacity-60 cursor-pointer">
+            <BoxIcon size={20} />
+            <p>model</p>
+            <small>{crypto.randomUUID()}</small>
+          </span>
+          <span className="flex gap-2 shadow-md p-2 items-center text-muted-foreground rounded-[4px] hover:opacity-60 cursor-pointer">
+            <BoxIcon size={20} />
+            <p>model</p>
+            <small>{crypto.randomUUID()}</small>
+          </span>
+          <span className="flex gap-2 shadow-md p-2 items-center text-muted-foreground rounded-[4px] hover:opacity-60 cursor-pointer">
+            <BoxIcon size={20} />
+            <p>model</p>
+            <small>{crypto.randomUUID()}</small>
+          </span>
+          <span className="flex gap-2 shadow-md p-2 items-center text-muted-foreground rounded-[4px] hover:opacity-60 cursor-pointer">
+            <BoxIcon size={20} />
+            <p>model</p>
+            <small>{crypto.randomUUID()}</small>
+          </span>
+          <span className="flex gap-2 shadow-md p-2 items-center text-muted-foreground rounded-[4px] hover:opacity-60 cursor-pointer">
+            <BoxIcon size={20} />
+            <p>model</p>
+            <small>{crypto.randomUUID()}</small>
+          </span>
+          <span className="flex gap-2 shadow-md p-2 items-center text-muted-foreground rounded-[4px] hover:opacity-60 cursor-pointer">
+            <BoxIcon size={20} />
+            <p>model</p>
+            <small>{crypto.randomUUID()}</small>
+          </span>
+          <span className="flex gap-2 shadow-md p-2 items-center text-muted-foreground rounded-[4px] hover:opacity-60 cursor-pointer">
+            <BoxIcon size={20} />
+            <p>model</p>
+            <small>{crypto.randomUUID()}</small>
+          </span>
+          <span className="flex gap-2 shadow-md p-2 items-center text-muted-foreground rounded-[4px] hover:opacity-60 cursor-pointer">
+            <BoxIcon size={20} />
+            <p>model</p>
+            <small>{crypto.randomUUID()}</small>
+          </span>
+          <span className="flex gap-2 shadow-md p-2 items-center text-muted-foreground rounded-[4px] hover:opacity-60 cursor-pointer">
+            <BoxIcon size={20} />
+            <p>model</p>
+            <small>{crypto.randomUUID()}</small>
+          </span>
+        </div>
       </div>
       <div className="grid gap-2 p-4 shadow-xl rounded-lg">
         <div className="flex items-center justify-between gap-2">

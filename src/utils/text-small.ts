@@ -4,5 +4,5 @@ export function truncateText(text?: string): string | null {
     return null;
   }
 
-  return text.length > 8 ? text?.slice(0, 12) + "..." : text;
+  return text.length > 8 ? text?.slice(0, 12) : text;
 }

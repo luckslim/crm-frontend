@@ -1,0 +1,665 @@
+import { zodResolver } from "@hookform/resolvers/zod";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import axios from "axios";
+import Cookies from "js-cookie";
+import {
+  ArrowLeftIcon,
+  ArrowRightLeft,
+  BookmarkIcon,
+  CheckIcon,
+  SquareIcon,
+  SquarePen,
+  Trash2Icon,
+  UserRound,
+  XIcon,
+} from "lucide-react";
+import { useContext, useState } from "react";
+import { useForm, useWatch } from "react-hook-form";
+import { ToastContainer } from "react-toastify";
+import { z } from "zod";
+import { Axios } from "@/utils/axios";
+import { AppContext, type ClientProps } from "@/utils/app-context";
+import { NotificationFail, NotificationSuccess } from "@/utils/notification";
+import { truncateText } from "@/utils/text-small";
+
+const answersSchema = z.array(
+  z.object({
+    Id: z.string().min(1),
+    recordId: z.string().min(1),
+    option: z.string(),
+    type: z.string().min(1),
+    content: z.string(),
+  }),
+);
+
+const recordResponseSchema = z.object({
+  record: z.object({
+    Id: z.string().min(1),
+  }),
+});
+
+const answerEditSchema = z.object({
+  content: z.string().trim().min(1, "Informe um valor."),
+});
+
+const messageResponseSchema = z.object({
+  message: z.string(),
+});
+
+const groupsSchema = z.array(
+  z.object({
+    Id: z.string().min(1),
+    type: z.string().min(1),
+    color: z.string().min(1),
+  }),
+);
+
+const stagesSchema = z.array(
+  z.object({
+    Id: z.string().min(1),
+    name: z.string().min(1),
+    color: z.string().min(1),
+  }),
+);
+
+const migrationFormSchema = z.object({
+  groupId: z.string().min(1, "Selecione um grupo."),
+  stageId: z.string().min(1, "Selecione uma etapa."),
+});
+
+type Answers = z.infer<typeof answersSchema>;
+type AnswerEdit = z.infer<typeof answerEditSchema>;
+type AnswerEditRequest = AnswerEdit & { answerId: string };
+type Group = z.infer<typeof groupsSchema>[number];
+type Stage = z.infer<typeof stagesSchema>[number];
+type MigrationForm = z.infer<typeof migrationFormSchema>;
+
+function getErrorMessage(error: unknown) {
+  if (axios.isAxiosError(error)) {
+    return String(error.response?.data?.message || error.message);
+  }
+  return error instanceof Error ? error.message : "Ocorreu um erro inesperado.";
+}
+
+function getInputType(type: string) {
+  return type === "date" || type === "time" ? type : "text";
+}
+
+export default function ClientDetails({ Id, name }: ClientProps) {
+  const { handleSetClientCredential } = useContext(AppContext);
+  const [editingAnswerId, setEditingAnswerId] = useState<string | null>(null);
+  const [isMigrationActive, setIsMigrationActive] = useState(false);
+  const queryClient = useQueryClient();
+  const answerQueryKey = ["answers", Id];
+  const migrationGroupQueryKey = ["migration", "groups"];
+
+  const {
+    control: migrationControl,
+    handleSubmit: handleMigrationSubmit,
+    setValue: setMigrationValue,
+    formState: { errors: migrationErrors },
+  } = useForm<MigrationForm>({
+    resolver: zodResolver(migrationFormSchema),
+    defaultValues: { groupId: "", stageId: "" },
+  });
+  const selectedGroupId = useWatch({
+    control: migrationControl,
+    name: "groupId",
+  });
+  const selectedStageId = useWatch({
+    control: migrationControl,
+    name: "stageId",
+  });
+
+  const {
+    data: migrationGroups,
+    error: migrationGroupsError,
+    isPending: areMigrationGroupsPending,
+  } = useQuery({
+    queryKey: migrationGroupQueryKey,
+    queryFn: handleGetMigrationGroups,
+    enabled: isMigrationActive,
+    retry: false,
+  });
+
+  const selectedMigrationGroup = migrationGroups?.find(
+    (group) => group.Id === selectedGroupId,
+  );
+
+  const {
+    data: migrationStages,
+    error: migrationStagesError,
+    isPending: areMigrationStagesPending,
+  } = useQuery({
+    queryKey: ["migration", "stages", selectedGroupId],
+    queryFn: () => handleGetMigrationStages(selectedGroupId),
+    enabled: isMigrationActive && Boolean(selectedGroupId),
+    retry: false,
+  });
+
+  const selectedMigrationStage = migrationStages?.find(
+    (stage) => stage.Id === selectedStageId,
+  );
+
+  async function handleGetMigrationGroups(): Promise<Group[]> {
+    try {
+      const accessToken = Cookies.get("token");
+      const response = await Axios.get("/admin/groups", {
+        headers: { Authorization: `Bearer ${accessToken}` },
+      });
+      return groupsSchema.parse(response.data);
+    } catch (error) {
+      NotificationFail(
+        "Falha ao carregar grupos",
+        getErrorMessage(error),
+      );
+      throw error;
+    }
+  }
+
+  async function handleGetMigrationStages(groupId: string): Promise<Stage[]> {
+    try {
+      const accessToken = Cookies.get("token");
+      const response = await Axios.get(`/admin/stages/group/${groupId}`, {
+        headers: { Authorization: `Bearer ${accessToken}` },
+      });
+      return stagesSchema.parse(response.data);
+    } catch (error) {
+      NotificationFail(
+        "Falha ao carregar etapas",
+        getErrorMessage(error),
+      );
+      throw error;
+    }
+  }
+
+  const migrateRecordMutation = useMutation({
+    mutationFn: async ({ groupId, stageId }: MigrationForm) => {
+      try {
+        const accessToken = Cookies.get("token");
+        const config = {
+          headers: { Authorization: `Bearer ${accessToken}` },
+        };
+        const recordResponse = await Axios.get(
+          `/admin/records/by-client/${Id}`,
+          config,
+        );
+        const recordId = recordResponseSchema.parse(recordResponse.data).record
+          .Id;
+        const response = await Axios.patch(
+          `/admin/records/${recordId}`,
+          { groupId, stageId },
+          config,
+        );
+        return response.data;
+      } catch (error) {
+        NotificationFail("Falha ao migrar contato", getErrorMessage(error));
+        throw error;
+      }
+    },
+    onSuccess: () => {
+      NotificationSuccess("Contato migrado!");
+      void queryClient.invalidateQueries({ queryKey: ["clients", "stage"] });
+      handleSetClientCredential(null);
+    },
+  });
+
+  const {
+    register,
+    handleSubmit,
+    reset,
+    formState: { errors },
+  } = useForm<AnswerEdit>({
+    resolver: zodResolver(answerEditSchema),
+    defaultValues: { content: "" },
+  });
+
+  const {
+    data: answers,
+    error: answersError,
+    isPending: isAnswersPending,
+  } = useQuery({
+    queryKey: answerQueryKey,
+    queryFn: handleGetAnswers,
+    enabled: Boolean(Id),
+    retry: false,
+  });
+
+  const editAnswerMutation = useMutation({
+    mutationFn: handleEditAnswer,
+    onSuccess: (_response, editedAnswer) => {
+      queryClient.setQueryData<Answers>(answerQueryKey, (currentAnswers) =>
+        currentAnswers?.map((answer) =>
+          answer.Id === editedAnswer.answerId
+            ? { ...answer, content: editedAnswer.content }
+            : answer,
+        ),
+      );
+      setEditingAnswerId(null);
+      reset({ content: "" });
+      void queryClient.invalidateQueries({ queryKey: answerQueryKey });
+    },
+  });
+
+  const deleteAnswerMutation = useMutation({
+    mutationFn: handleDeleteAnswer,
+    onSuccess: (_response, deletedAnswerId) => {
+      queryClient.setQueryData<Answers>(answerQueryKey, (currentAnswers) =>
+        currentAnswers?.filter((answer) => answer.Id !== deletedAnswerId),
+      );
+      if (editingAnswerId === deletedAnswerId) {
+        setEditingAnswerId(null);
+        reset({ content: "" });
+      }
+      void queryClient.invalidateQueries({ queryKey: answerQueryKey });
+    },
+  });
+
+  async function handleGetAnswers(): Promise<Answers> {
+    try {
+      const accessToken = Cookies.get("token");
+      const config = {
+        headers: { Authorization: `Bearer ${accessToken}` },
+      };
+      const recordResponse = await Axios.get(
+        `/admin/records/by-client/${Id}`,
+        config,
+      );
+      const recordId = recordResponseSchema.parse(recordResponse.data).record
+        .Id;
+      const response = await Axios.get(
+        `/admin/answers/record/${recordId}`,
+        config,
+      );
+
+      return answersSchema.parse(response.data);
+    } catch (error) {
+      NotificationFail("Falha ao carregar respostas", getErrorMessage(error));
+      throw error;
+    }
+  }
+
+  async function handleEditAnswer({ answerId, content }: AnswerEditRequest) {
+    try {
+      const accessToken = Cookies.get("token");
+      const response = await Axios.patch(
+        `/admin/answers/${answerId}`,
+        { content },
+        { headers: { Authorization: `Bearer ${accessToken}` } },
+      );
+      const parsedResponse = messageResponseSchema.parse(response.data);
+      NotificationSuccess("Resposta editada!", parsedResponse.message);
+      return parsedResponse;
+    } catch (error) {
+      NotificationFail("Falha ao editar resposta", getErrorMessage(error));
+      throw error;
+    }
+  }
+
+  async function handleDeleteAnswer(answerId: string) {
+    try {
+      const accessToken = Cookies.get("token");
+      const response = await Axios.delete(`/admin/answers/${answerId}`, {
+        headers: { Authorization: `Bearer ${accessToken}` },
+      });
+      const parsedResponse = messageResponseSchema.parse(response.data);
+      NotificationSuccess("Resposta excluída!", parsedResponse.message);
+      return parsedResponse;
+    } catch (error) {
+      NotificationFail("Falha ao excluir resposta", getErrorMessage(error));
+      throw error;
+    }
+  }
+
+  const deleteClientMutation = useMutation({
+    mutationFn: handleDeleteClient,
+    onSuccess: () => {
+      void queryClient.invalidateQueries({ queryKey: ["clients", "stage"] });
+      queryClient.removeQueries({ queryKey: answerQueryKey });
+      handleSetClientCredential(null);
+    },
+  });
+
+  async function handleDeleteClient(clientId: string) {
+    try {
+      const accessToken = Cookies.get("token");
+      const response = await Axios.delete(`/admin/clients/${clientId}`, {
+        headers: { Authorization: `Bearer ${accessToken}` },
+      });
+      const parsedResponse = messageResponseSchema.parse(response.data);
+      NotificationSuccess("Cliente excluído!", parsedResponse.message);
+      return parsedResponse;
+    } catch (error) {
+      NotificationFail("Falha ao excluir cliente", getErrorMessage(error));
+      throw error;
+    }
+  }
+
+  function handleCancelEdit() {
+    setEditingAnswerId(null);
+    reset({ content: "" });
+  }
+
+  function startEditing(answerId: string, content: string) {
+    reset({ content });
+    setEditingAnswerId(answerId);
+  }
+
+  return (
+    <>
+      <main className="grid gap-6">
+        <div className="flex items-center gap-2 p-2 shadow-md">
+          <button
+            type="button"
+            onClick={() => handleSetClientCredential(null)}
+            aria-label="Voltar para clientes"
+            className="cursor-pointer rounded-[4px] p-2 text-muted-foreground shadow-md"
+          >
+            <ArrowLeftIcon size={16} />
+          </button>
+          <div className="flex items-center gap-2">
+            <div className="flex h-6 w-6 items-center justify-center rounded-md bg-muted">
+              <UserRound size={16} className="text-muted-foreground" />
+            </div>
+            <p className="text-accent-foreground">{truncateText(name)}</p>
+            <small className="text-muted-foreground">
+              {truncateText(Id)?.slice(0, 4)}
+            </small>
+            <button
+              type="button"
+              onClick={() => deleteClientMutation.mutate(Id)}
+              disabled={deleteClientMutation.isPending}
+              aria-label={`Excluir cliente ${name}`}
+              className="flex cursor-pointer items-center gap-2 rounded-[4px] bg-red-300 px-2 text-red-800 shadow-md disabled:cursor-not-allowed disabled:opacity-50"
+            >
+              <small>
+                {deleteClientMutation.isPending ? "Excluindo..." : "Deletar"}
+              </small>
+              <XIcon size={16} />
+            </button>
+          </div>
+        </div>
+        <div className="flex flex-col gap-4 p-2">
+          <button
+            type="button"
+            onClick={() => {
+              if (!isMigrationActive) {
+                setIsMigrationActive(true);
+                return;
+              }
+              void handleMigrationSubmit((data) =>
+                migrateRecordMutation.mutate(data),
+              )();
+            }}
+            disabled={migrateRecordMutation.isPending}
+            className="flex w-fit cursor-pointer items-center gap-2 rounded-[4px] px-4 py-2 text-muted-foreground shadow-md hover:opacity-60 disabled:cursor-not-allowed disabled:opacity-50"
+          >
+            {selectedMigrationGroup && selectedMigrationStage
+              ? migrateRecordMutation.isPending
+                ? "Migrando..."
+                : "Confirmar migração"
+              : "Migrar Contato"}
+            <ArrowRightLeft size={16} />
+          </button>
+          {isMigrationActive && (
+            <div className="grid gap-3">
+              {selectedMigrationGroup ? (
+                <div className="flex w-fit items-center gap-2 rounded-[4px] p-2 shadow-md">
+                  <BookmarkIcon
+                    fill={selectedMigrationGroup.color}
+                    color={selectedMigrationGroup.color}
+                    size={20}
+                  />
+                  <span>{selectedMigrationGroup.type}</span>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setMigrationValue("groupId", "", {
+                        shouldValidate: true,
+                      });
+                      setMigrationValue("stageId", "", {
+                        shouldValidate: true,
+                      });
+                    }}
+                    aria-label="Limpar grupo selecionado"
+                    className="cursor-pointer text-muted-foreground hover:opacity-60"
+                  >
+                    <XIcon size={16} />
+                  </button>
+                </div>
+              ) : areMigrationGroupsPending ? (
+                <p role="status" className="text-sm text-muted-foreground">
+                  Carregando grupos...
+                </p>
+              ) : migrationGroupsError ? (
+                <p role="alert" className="text-sm text-destructive">
+                  Não foi possível carregar os grupos:{" "}
+                  {getErrorMessage(migrationGroupsError)}
+                </p>
+              ) : migrationGroups?.length ? (
+                <div className="flex w-full min-w-0">
+                  <div className="flex w-full max-w-[350px] gap-2 overflow-x-auto whitespace-nowrap pb-3">
+                    {migrationGroups.map((group) => (
+                      <button
+                        key={group.Id}
+                        type="button"
+                        onClick={() => {
+                          setMigrationValue("groupId", group.Id, {
+                            shouldValidate: true,
+                          });
+                          setMigrationValue("stageId", "", {
+                            shouldValidate: true,
+                          });
+                        }}
+                        className="flex shrink-0 cursor-pointer items-center gap-2 px-4 py-2 shadow-md hover:opacity-60"
+                      >
+                        <BookmarkIcon
+                          fill={group.color}
+                          color={group.color}
+                          size={20}
+                        />
+                        <span>{group.type}</span>
+                      </button>
+                    ))}
+                  </div>
+                </div>
+              ) : (
+                <p role="status" className="text-sm text-muted-foreground">
+                  Não há grupos disponíveis para migrar este contato.
+                </p>
+              )}
+
+              {selectedMigrationGroup &&
+                (selectedMigrationStage ? (
+                  <div className="flex w-fit items-center gap-2 rounded-[4px] p-2 shadow-md">
+                    <SquareIcon
+                      fill={selectedMigrationStage.color}
+                      color={selectedMigrationStage.color}
+                      size={20}
+                    />
+                    <span>{selectedMigrationStage.name}</span>
+                    <button
+                      type="button"
+                      onClick={() =>
+                        setMigrationValue("stageId", "", {
+                          shouldValidate: true,
+                        })
+                      }
+                      aria-label="Limpar etapa selecionada"
+                      className="cursor-pointer text-muted-foreground hover:opacity-60"
+                    >
+                      <XIcon size={16} />
+                    </button>
+                  </div>
+                ) : areMigrationStagesPending ? (
+                  <p role="status" className="text-sm text-muted-foreground">
+                    Carregando etapas...
+                  </p>
+                ) : migrationStagesError ? (
+                  <p role="alert" className="text-sm text-destructive">
+                    Não foi possível carregar as etapas:{" "}
+                    {getErrorMessage(migrationStagesError)}
+                  </p>
+                ) : migrationStages?.length ? (
+                  <div className="grid max-w-[350px] gap-2">
+                    {migrationStages.map((stage) => (
+                      <button
+                        key={stage.Id}
+                        type="button"
+                        onClick={() =>
+                          setMigrationValue("stageId", stage.Id, {
+                            shouldValidate: true,
+                          })
+                        }
+                        className="flex cursor-pointer items-center gap-2 p-2 text-left shadow-md hover:opacity-60"
+                      >
+                        <SquareIcon
+                          fill={stage.color}
+                          color={stage.color}
+                          size={20}
+                        />
+                        <span>{stage.name}</span>
+                      </button>
+                    ))}
+                  </div>
+                ) : (
+                  <p role="status" className="text-sm text-muted-foreground">
+                    Não há etapas disponíveis neste grupo.
+                  </p>
+                ))}
+
+              {migrationErrors.groupId?.message && (
+                <p role="alert" className="text-sm text-destructive">
+                  {migrationErrors.groupId.message}
+                </p>
+              )}
+              {migrationErrors.stageId?.message && (
+                <p role="alert" className="text-sm text-destructive">
+                  {migrationErrors.stageId.message}
+                </p>
+              )}
+            </div>
+          )}
+        </div>
+        <div className="grid max-h-[70vh] gap-4 overflow-y-auto p-4">
+          {!Id ? (
+            <p role="alert" className="text-sm text-destructive">
+              Não foi possível carregar as respostas sem o ID do registro.
+            </p>
+          ) : isAnswersPending ? (
+            <p role="status" className="text-sm text-muted-foreground">
+              Carregando respostas...
+            </p>
+          ) : answersError ? (
+            <p role="alert" className="text-sm text-destructive">
+              Não foi possível carregar as respostas:{" "}
+              {getErrorMessage(answersError)}
+            </p>
+          ) : answers?.length ? (
+            answers.map((answer) => {
+              const isEditing = editingAnswerId === answer.Id;
+              const inputType = getInputType(answer.type);
+
+              return (
+                <div
+                  key={answer.Id}
+                  className="flex items-start gap-2 border-b border-b-slate-200 pb-3"
+                >
+                  <div className="grid w-full gap-2 text-muted-foreground">
+                    <small>{answer.option}</small>
+                    {isEditing ? (
+                      <form
+                        onSubmit={handleSubmit((data) =>
+                          editAnswerMutation.mutate({
+                            answerId: answer.Id,
+                            content: data.content,
+                          }),
+                        )}
+                        className="grid gap-2"
+                      >
+                        {answer.type === "textarea" ? (
+                          <textarea
+                            {...register("content")}
+                            aria-label={`Editar ${answer.option}`}
+                            placeholder="Alterações"
+                            disabled={editAnswerMutation.isPending}
+                            className="w-full rounded-[4px] border-b border-b-slate-300 p-2 outline-hidden"
+                          />
+                        ) : (
+                          <input
+                            {...register("content")}
+                            aria-label={`Editar ${answer.option}`}
+                            placeholder="Alterações"
+                            type={inputType}
+                            disabled={editAnswerMutation.isPending}
+                            className="w-full rounded-[4px] border-b border-b-slate-300 p-2 outline-hidden"
+                          />
+                        )}
+                        {errors.content?.message && (
+                          <small role="alert" className="text-destructive">
+                            {errors.content.message}
+                          </small>
+                        )}
+                        <div className="flex gap-2">
+                          <button
+                            type="button"
+                            onClick={handleCancelEdit}
+                            aria-label={`Cancelar edição de ${answer.option}`}
+                            disabled={editAnswerMutation.isPending}
+                            className="cursor-pointer p-2 text-muted-foreground shadow-md hover:opacity-60 disabled:opacity-50"
+                          >
+                            <XIcon size={20} />
+                          </button>
+                          <button
+                            type="submit"
+                            aria-label={`Salvar ${answer.option}`}
+                            disabled={editAnswerMutation.isPending}
+                            className="cursor-pointer p-2 text-muted-foreground shadow-md hover:opacity-60 disabled:opacity-50"
+                          >
+                            <CheckIcon size={20} />
+                          </button>
+                        </div>
+                      </form>
+                    ) : (
+                      <p className="whitespace-pre-wrap break-words">
+                        {answer.content || "—"}
+                      </p>
+                    )}
+                  </div>
+                  {!isEditing && (
+                    <div className="flex-col shrink-0 gap-2">
+                      <button
+                        type="button"
+                        onClick={() => startEditing(answer.Id, answer.content)}
+                        aria-label={`Editar ${answer.option}`}
+                        className="cursor-pointer p-2 text-muted-foreground shadow-md hover:opacity-60"
+                      >
+                        <SquarePen size={20} />
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => deleteAnswerMutation.mutate(answer.Id)}
+                        aria-label={`Excluir resposta ${answer.option}`}
+                        disabled={deleteAnswerMutation.isPending}
+                        className="cursor-pointer p-2 text-muted-foreground shadow-md hover:opacity-60 disabled:opacity-50"
+                      >
+                        <Trash2Icon size={20} />
+                      </button>
+                    </div>
+                  )}
+                </div>
+              );
+            })
+          ) : (
+            answers && (
+              <p role="status" className="text-sm text-muted-foreground">
+                Este registro ainda não possui respostas.
+              </p>
+            )
+          )}
+        </div>
+      </main>
+      <ToastContainer />
+    </>
+  );
+}

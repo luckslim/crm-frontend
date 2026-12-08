@@ -33,6 +33,7 @@ type groupProps = {
   Id?: string;
   type: string;
   color: string;
+  onGroupDeleted: () => void;
 };
 
 const stage = z.object({
@@ -46,7 +47,12 @@ type Stages = z.infer<typeof stages>;
 
 export type Stage = z.infer<typeof stage>;
 
-export default function GroupSheet({ Id, color, type }: groupProps) {
+export default function GroupSheet({
+  Id,
+  color,
+  type,
+  onGroupDeleted,
+}: groupProps) {
   const { selectedStage, handleSetSelectedStage } = useContext(AppContext);
 
   const [editingStageId, setEditingStageId] = useState<string | null>(null);
@@ -71,6 +77,39 @@ export default function GroupSheet({ Id, color, type }: groupProps) {
         queryKey: ["stage", Id],
       });
       setEditingStageId(null);
+    },
+  });
+
+  const deleteGroupMutation = useMutation({
+    mutationFn: async () => {
+      if (!Id) {
+        throw new Error("O ID do grupo não está disponível.");
+      }
+
+      try {
+        const accessToken = Cookies.get("token");
+        await Axios.delete(`/admin/groups/${Id}`, {
+          headers: { Authorization: `Bearer ${accessToken}` },
+        });
+      } catch (requestError) {
+        NotificationFail(
+          "Falha ao excluir grupo",
+          axios.isAxiosError(requestError)
+            ? String(
+                requestError.response?.data?.message || requestError.message,
+              )
+            : requestError instanceof Error
+              ? requestError.message
+              : "Ocorreu um erro inesperado.",
+        );
+        throw requestError;
+      }
+    },
+    onSuccess: () => {
+      NotificationSuccess("Grupo excluído!");
+      void queryClient.invalidateQueries({ queryKey: ["group"] });
+      queryClient.removeQueries({ queryKey: ["stage", Id] });
+      onGroupDeleted();
     },
   });
 
@@ -176,7 +215,21 @@ export default function GroupSheet({ Id, color, type }: groupProps) {
         <div className="flex items-center gap-2 shadow-md p-3">
           <BookmarkIcon fill={color} color={color} size={20} />
           <p className="text-accent-foreground">{truncateText(type)}</p>
-          <small className="text-muted-foreground">{truncateText(Id)}</small>
+          <small className="text-muted-foreground">
+            {truncateText(Id)?.slice(0, 4)}
+          </small>
+          <button
+            type="button"
+            onClick={() => deleteGroupMutation.mutate()}
+            disabled={!Id || deleteGroupMutation.isPending}
+            aria-label={`Excluir grupo ${type}`}
+            className="flex cursor-pointer items-center gap-2 rounded-[4px] bg-red-300 px-2 text-red-800 shadow-md disabled:cursor-not-allowed disabled:opacity-50"
+          >
+            <small>
+              {deleteGroupMutation.isPending ? "Excluindo..." : "Deletar"}
+            </small>
+            <XIcon size={16} />
+          </button>
         </div>
         <div className="flex px-4 items-center justify-between gap-2">
           <p className="text-muted-foreground">Etapas</p>

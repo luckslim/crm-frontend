@@ -45,8 +45,13 @@ type Group = z.infer<typeof group>;
 type Groups = z.infer<typeof groups>;
 
 export default function Group() {
-  const { modelState, handleSetSelectedStage, handleSetClient } =
-    useContext(AppContext);
+  const {
+    modelState,
+    handleSetSelectedStage,
+    handleSetSelectedGroupId,
+    handleSetClient,
+    handleSetClientCredential,
+  } = useContext(AppContext);
 
   const [editingGroupId, setEditingGroupId] = useState<string | null>(null);
 
@@ -165,6 +170,15 @@ export default function Group() {
   function handleCancelGroupNameEdit() {
     setEditingGroupId(null);
   }
+
+  function handleGroupDeleted() {
+    setOpenGroupId(null);
+    handleSetSelectedGroupId(null);
+    handleSetSelectedStage(null);
+    handleSetClient(false);
+    handleSetClientCredential(null);
+  }
+
   return (
     <>
       <ToastContainer />
@@ -233,8 +247,10 @@ export default function Group() {
                     onOpenChange={(isOpen) => {
                       setOpenGroupId(isOpen ? groupKey : null);
                       if (!isOpen) {
+                        handleSetSelectedGroupId(null);
                         handleSetSelectedStage(null);
-                        handleSetClient();
+                        handleSetClient(false);
+                        handleSetClientCredential(null);
                       }
                     }}
                   >
@@ -242,6 +258,7 @@ export default function Group() {
                       onClick={() => {
                         if (!isEditingGroup) {
                           setOpenGroupId(groupKey);
+                          handleSetSelectedGroupId(groupId ?? null);
                         }
                       }}
                       className="flex w-full items-center gap-2 rounded-bl-[4px] rounded-tl-[4px] border p-2 shadow-md hover:opacity-60"
@@ -309,6 +326,7 @@ export default function Group() {
                         color={group.color}
                         type={group.type}
                         Id={group.Id}
+                        onGroupDeleted={handleGroupDeleted}
                       />
                     </SheetContent>
                   </Sheet>

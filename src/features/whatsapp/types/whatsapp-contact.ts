@@ -1,5 +1,6 @@
 export interface WhatsAppContact {
   name: string | null;
+  phone: string | null;
   image: string | null;
 }
 
@@ -9,6 +10,7 @@ export type WhatsAppErrorCode =
   | "CONTENT_SCRIPT_UNAVAILABLE"
   | "NO_CONVERSATION_SELECTED"
   | "GROUP_CONVERSATION"
+  | "PHONE_NOT_FOUND"
   | "EXTRACTION_FAILED";
 
 export interface WhatsAppContactResult {

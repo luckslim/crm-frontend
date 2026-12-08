@@ -5,13 +5,22 @@ export type Model = {
   Id: string;
 };
 
+export type ClientProps = {
+  Id: string;
+  name: string;
+};
+
 export type AppContextProps = {
   modelState: Model;
   handleSetModelState: (data: Model) => void;
   selectedStage: Stage | null;
   handleSetSelectedStage: (item: Stage | null) => void;
+  selectedGroupId: string | null;
+  handleSetSelectedGroupId: (groupId: string | null) => void;
   client: boolean;
-  handleSetClient: () => void;
+  handleSetClient: (value?: boolean) => void;
+  handleSetClientCredential: (data: ClientProps | null) => void;
+  clientState: ClientProps | null;
 };
 
 const AppContext = createContext<AppContextProps>({} as AppContextProps);
@@ -21,7 +30,11 @@ const AppProvider = ({ children }: { children: React.ReactNode }) => {
     Id: "undefined",
   });
 
+  const [clientState, SetClientState] = useState<ClientProps | null>(null);
+
   const [selectedStage, setSelectedStage] = useState<Stage | null>(null);
+
+  const [selectedGroupId, setSelectedGroupId] = useState<string | null>(null);
 
   const [client, SetClient] = useState<boolean>(false);
 
@@ -33,10 +46,17 @@ const AppProvider = ({ children }: { children: React.ReactNode }) => {
     setSelectedStage(item);
   }
 
-  function handleSetClient() {
-    SetClient(!client);
+  function handleSetSelectedGroupId(groupId: string | null) {
+    setSelectedGroupId(groupId);
   }
 
+  function handleSetClient(value?: boolean) {
+    SetClient((current) => value ?? !current);
+  }
+
+  function handleSetClientCredential(data: ClientProps | null) {
+    SetClientState(data);
+  }
   return (
     <>
       <AppContext.Provider
@@ -45,8 +65,12 @@ const AppProvider = ({ children }: { children: React.ReactNode }) => {
           handleSetModelState,
           selectedStage,
           handleSetSelectedStage,
+          selectedGroupId,
+          handleSetSelectedGroupId,
           client,
           handleSetClient,
+          handleSetClientCredential,
+          clientState,
         }}
       >
         {children}
