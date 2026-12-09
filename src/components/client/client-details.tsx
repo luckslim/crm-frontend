@@ -197,8 +197,19 @@ export default function ClientDetails({ Id, name }: ClientProps) {
         throw error;
       }
     },
-    onSuccess: () => {
+    onSuccess: (_, { stageId }) => {
       NotificationSuccess("Contato migrado!");
+      queryClient.setQueriesData<{ Id: string; name: string }[]>(
+        { queryKey: ["clients", "stage"] },
+        (clients) => clients?.filter((client) => client.Id !== Id),
+      );
+      queryClient.setQueryData<{ Id: string; name: string }[]>(
+        ["clients", "stage", stageId],
+        (clients) =>
+          clients && !clients.some((client) => client.Id === Id)
+            ? [...clients, { Id, name }]
+            : clients,
+      );
       void queryClient.invalidateQueries({ queryKey: ["clients", "stage"] });
       handleSetClientCredential(null);
     },
