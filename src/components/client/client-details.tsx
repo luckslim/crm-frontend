@@ -15,12 +15,12 @@ import {
 } from "lucide-react";
 import { useContext, useState } from "react";
 import { useForm, useWatch } from "react-hook-form";
-import { ToastContainer } from "react-toastify";
 import { z } from "zod";
 import { Axios } from "@/utils/axios";
 import { AppContext, type ClientProps } from "@/utils/app-context";
 import { NotificationFail, NotificationSuccess } from "@/utils/notification";
 import { truncateText } from "@/utils/text-small";
+import { DeleteConfirmationDialog } from "../ui/delete-confirmation-dialog";
 
 const answersSchema = z.array(
   z.object({
@@ -313,7 +313,12 @@ export default function ClientDetails({ Id, name }: ClientProps) {
 
   const deleteClientMutation = useMutation({
     mutationFn: handleDeleteClient,
-    onSuccess: () => {
+    onSuccess: (_, deletedClientId) => {
+      queryClient.setQueriesData<{ Id: string }[]>(
+        { queryKey: ["clients", "stage"] },
+        (clients) =>
+          clients?.filter((client) => client.Id !== deletedClientId),
+      );
       void queryClient.invalidateQueries({ queryKey: ["clients", "stage"] });
       queryClient.removeQueries({ queryKey: answerQueryKey });
       handleSetClientCredential(null);
@@ -365,18 +370,21 @@ export default function ClientDetails({ Id, name }: ClientProps) {
             <small className="text-muted-foreground">
               {truncateText(Id)?.slice(0, 4)}
             </small>
-            <button
-              type="button"
-              onClick={() => deleteClientMutation.mutate(Id)}
-              disabled={deleteClientMutation.isPending}
-              aria-label={`Excluir cliente ${name}`}
-              className="flex cursor-pointer items-center gap-2 rounded-[4px] bg-red-300 px-2 text-red-800 shadow-md disabled:cursor-not-allowed disabled:opacity-50"
+            <DeleteConfirmationDialog
+              onConfirm={() => deleteClientMutation.mutate(Id)}
             >
-              <small>
-                {deleteClientMutation.isPending ? "Excluindo..." : "Deletar"}
-              </small>
-              <XIcon size={16} />
-            </button>
+              <button
+                type="button"
+                disabled={deleteClientMutation.isPending}
+                aria-label={`Excluir cliente ${name}`}
+                className="flex cursor-pointer items-center gap-2 rounded-[4px] bg-red-300 px-2 text-red-800 shadow-md disabled:cursor-not-allowed disabled:opacity-50"
+              >
+                <small>
+                  {deleteClientMutation.isPending ? "Excluindo..." : "Deletar"}
+                </small>
+                <XIcon size={16} />
+              </button>
+            </DeleteConfirmationDialog>
           </div>
         </div>
         <div className="flex flex-col gap-4 p-2">
@@ -659,7 +667,6 @@ export default function ClientDetails({ Id, name }: ClientProps) {
           )}
         </div>
       </main>
-      <ToastContainer />
     </>
   );
 }

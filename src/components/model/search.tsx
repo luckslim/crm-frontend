@@ -24,6 +24,7 @@ import {
   SheetTitle,
 } from "../ui/sheet";
 import { Badge } from "../ui/badge";
+import { DeleteConfirmationDialog } from "../ui/delete-confirmation-dialog";
 
 const searchInputSchema = z.object({
   term: z.string().trim().min(1, "Digite um termo para pesquisar."),
@@ -339,7 +340,6 @@ export default function Search() {
             </p>
           ) : searchQuery.error ? (
             <p role="alert" className="p-2 text-sm text-destructive">
-              Não foi possível pesquisar:{" "}
               {getApiErrorMessage(searchQuery.error)}
             </p>
           ) : searchQuery.data?.length ? (
@@ -419,20 +419,23 @@ export default function Search() {
                     </Button>
                   )}
                   {selectedResult.kind === "client" && (
-                    <button
-                      type="button"
-                      disabled={deleteClientMutation.isPending}
-                      onClick={() =>
+                    <DeleteConfirmationDialog
+                      onConfirm={() =>
                         deleteClientMutation.mutate(selectedResult)
                       }
-                      aria-label={`Excluir cliente ${selectedResult.name}`}
-                      className=" flex items-center gap-2 rounded-[4px] bg-red-100 px-3  text-red-800 shadow-md hover:opacity-60 disabled:cursor-not-allowed disabled:opacity-50"
                     >
-                      <Trash2Icon size={16} />
-                      {deleteClientMutation.isPending
-                        ? "Excluindo..."
-                        : "Deletar"}
-                    </button>
+                      <button
+                        type="button"
+                        disabled={deleteClientMutation.isPending}
+                        aria-label={`Excluir cliente ${selectedResult.name}`}
+                        className=" flex items-center gap-2 rounded-[4px] bg-red-100 px-3  text-red-800 shadow-md hover:opacity-60 disabled:cursor-not-allowed disabled:opacity-50"
+                      >
+                        <Trash2Icon size={16} />
+                        {deleteClientMutation.isPending
+                          ? "Excluindo..."
+                          : "Deletar"}
+                      </button>
+                    </DeleteConfirmationDialog>
                   )}
                 </div>
                 <SheetDescription>
@@ -555,7 +558,9 @@ export default function Search() {
                             <div className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-2">
                               <p>{answer.option || "Resposta"}</p>
                               <small>
-                                <Badge className="bg-slate-100 text-slate-950">{answer.type}</Badge>
+                                <Badge className="bg-slate-100 text-slate-950">
+                                  {answer.type}
+                                </Badge>
                               </small>
                             </div>
                             <small>{answer.content || "Sem conteúdo"}</small>

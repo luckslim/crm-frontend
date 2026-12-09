@@ -24,7 +24,6 @@ import {
 import Cookies from "js-cookie";
 import { Axios } from "@/utils/axios";
 import { NotificationFail, NotificationSuccess } from "@/utils/notification";
-import { ToastContainer } from "react-toastify";
 import axios from "axios";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 
@@ -80,8 +79,9 @@ export default function Group() {
   });
 
   const { data: dataGroup } = useQuery({
-    queryKey: ["group"],
+    queryKey: ["group", modelState.Id],
     queryFn: handleGetGroup,
+    enabled: modelState.Id !== "undefined",
   });
 
   const { register, handleSubmit, reset } = useForm<Group>({
@@ -181,7 +181,6 @@ export default function Group() {
 
   return (
     <>
-      <ToastContainer />
       <div className="grid gap-2 p-4 shadow-xl rounded-lg">
         <div className="flex items-center justify-between gap-2">
           <p>Grupo</p>

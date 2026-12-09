@@ -19,11 +19,11 @@ import {
   DialogTitle,
   DialogTrigger,
 } from "../ui/dialog";
+import { DeleteConfirmationDialog } from "../ui/delete-confirmation-dialog";
 
 import Cookies from "js-cookie";
 import { Axios } from "@/utils/axios";
 import { NotificationFail, NotificationSuccess } from "@/utils/notification";
-import { ToastContainer } from "react-toastify";
 import axios from "axios";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { truncateText } from "@/utils/text-small";
@@ -197,7 +197,7 @@ export default function Model() {
   }
   return (
     <>
-      <ToastContainer />
+
       <Search />
       <div className="grid gap-2 p-4 shadow-xl rounded-lg">
         <div className="flex items-center justify-between gap-2">
@@ -272,23 +272,26 @@ export default function Model() {
                     >
                       <XIcon size={16} />
                     </button>
-                    <button
-                      type="button"
-                      onClick={() => deleteModelMutation.mutate()}
-                      disabled={
-                        deleteModelMutation.isPending ||
-                        editModelMutation.isPending
-                      }
-                      aria-label="Excluir modelo"
-                      title={
-                        deleteModelMutation.isPending
-                          ? "Excluindo modelo..."
-                          : "Excluir modelo"
-                      }
-                      className="p-2 border shadow-md bg-red-50 text-red-700 rounded-[4px] hover:opacity-60 disabled:cursor-not-allowed disabled:opacity-50"
+                    <DeleteConfirmationDialog
+                      onConfirm={() => deleteModelMutation.mutate()}
                     >
-                      <Trash2Icon size={16} />
-                    </button>
+                      <button
+                        type="button"
+                        disabled={
+                          deleteModelMutation.isPending ||
+                          editModelMutation.isPending
+                        }
+                        aria-label="Excluir modelo"
+                        title={
+                          deleteModelMutation.isPending
+                            ? "Excluindo modelo..."
+                            : "Excluir modelo"
+                        }
+                        className="p-2 border shadow-md bg-red-50 text-red-700 rounded-[4px] hover:opacity-60 disabled:cursor-not-allowed disabled:opacity-50"
+                      >
+                        <Trash2Icon size={16} />
+                      </button>
+                    </DeleteConfirmationDialog>
                     <button
                       type="submit"
                       disabled={deleteModelMutation.isPending}

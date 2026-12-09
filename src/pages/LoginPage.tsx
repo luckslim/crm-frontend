@@ -7,7 +7,6 @@ import Cookies from "js-cookie";
 import * as z from "zod";
 import { NotificationFail, NotificationSuccess } from "@/utils/notification";
 import axios from "axios";
-import { ToastContainer } from "react-toastify";
 
 const login = z.object({
   email: z.email(),
@@ -60,7 +59,6 @@ export default function LoginPage() {
           </div>
         </div>
         <div className="p-2">
-          <ToastContainer/>
           <form
             onSubmit={handleSubmit(handleRegister)}
             className="grid p-10 gap-8 bg-white rounded-md shadow-xl"

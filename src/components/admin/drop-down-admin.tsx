@@ -15,11 +15,17 @@ import {
 
 import { Sheet } from "../ui/sheet";
 import SheetOptionRecord from "./sheet-option-record";
+import Cookies from "js-cookie";
+import { useNavigate } from "react-router-dom";
 
 export default function DropDownAdmin() {
   const [openSheet, setOpenSheet] = useState(false);
+  const navigate = useNavigate()
 
-  async function handleLogout() {}
+  async function handleLogout() {
+    Cookies.remove("token");
+    navigate("/login")
+  }
 
   return (
     <>

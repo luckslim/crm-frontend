@@ -8,12 +8,12 @@ export function NotificationSuccess(message?: string, data?: string) {
       </label>
 
       <p className="text-xs">
-        {data ?? "A operação foi concluída com sucesso."}
+        {data ?? "A operação foi concluída com suceswso."}
       </p>
     </div>,
     {
-      position: "top-center",
-      autoClose: 5000,
+      position: "bottom-left",
+      autoClose: 2000,
       hideProgressBar: false,
       closeOnClick: false,
       pauseOnHover: true,
@@ -37,8 +37,8 @@ export function NotificationFail(message?: string, data?: string) {
       </p>
     </div>,
     {
-      position: "top-center",
-      autoClose: 5000,
+      position: "bottom-right",
+      autoClose: 2000,
       hideProgressBar: false,
       closeOnClick: false,
       pauseOnHover: true,

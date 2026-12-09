@@ -18,6 +18,7 @@ import {
   DialogTrigger,
 } from "../ui/dialog";
 import { Button } from "../ui/button";
+import { DeleteConfirmationDialog } from "../ui/delete-confirmation-dialog";
 import { Axios } from "@/utils/axios";
 import * as z from "zod";
 import { NotificationFail, NotificationSuccess } from "@/utils/notification";
@@ -107,6 +108,10 @@ export default function GroupSheet({
     },
     onSuccess: () => {
       NotificationSuccess("Grupo excluído!");
+      queryClient.setQueriesData<{ Id?: string }[]>(
+        { queryKey: ["group"] },
+        (groups) => groups?.filter((group) => group.Id !== Id),
+      );
       void queryClient.invalidateQueries({ queryKey: ["group"] });
       queryClient.removeQueries({ queryKey: ["stage", Id] });
       onGroupDeleted();
@@ -205,6 +210,7 @@ export default function GroupSheet({
         color={selectedStage.color}
         name={selectedStage.name}
         Id={selectedStage.Id}
+        groupId={Id}
       />
     );
   }
@@ -218,18 +224,21 @@ export default function GroupSheet({
           <small className="text-muted-foreground">
             {truncateText(Id)?.slice(0, 4)}
           </small>
-          <button
-            type="button"
-            onClick={() => deleteGroupMutation.mutate()}
-            disabled={!Id || deleteGroupMutation.isPending}
-            aria-label={`Excluir grupo ${type}`}
-            className="flex cursor-pointer items-center gap-2 rounded-[4px] bg-red-300 px-2 text-red-800 shadow-md disabled:cursor-not-allowed disabled:opacity-50"
+          <DeleteConfirmationDialog
+            onConfirm={() => deleteGroupMutation.mutate()}
           >
-            <small>
-              {deleteGroupMutation.isPending ? "Excluindo..." : "Deletar"}
-            </small>
-            <XIcon size={16} />
-          </button>
+            <button
+              type="button"
+              disabled={!Id || deleteGroupMutation.isPending}
+              aria-label={`Excluir grupo ${type}`}
+              className="flex cursor-pointer items-center gap-2 rounded-[4px] bg-red-300 px-2 text-red-800 shadow-md disabled:cursor-not-allowed disabled:opacity-50"
+            >
+              <small>
+                {deleteGroupMutation.isPending ? "Excluindo..." : "Deletar"}
+              </small>
+              <XIcon size={16} />
+            </button>
+          </DeleteConfirmationDialog>
         </div>
         <div className="flex px-4 items-center justify-between gap-2">
           <p className="text-muted-foreground">Etapas</p>

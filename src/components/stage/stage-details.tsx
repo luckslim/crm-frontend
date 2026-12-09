@@ -19,9 +19,11 @@ import { AppContext } from "@/utils/app-context";
 import { Axios } from "@/utils/axios";
 import { NotificationFail, NotificationSuccess } from "@/utils/notification";
 import ClientDetails from "../client/client-details";
+import { DeleteConfirmationDialog } from "../ui/delete-confirmation-dialog";
 
 type stageProps = {
   Id?: string;
+  groupId?: string;
   name: string;
   color: string;
 };
@@ -40,10 +42,9 @@ const clientFilterSchema = z.object({
 type Clients = z.infer<typeof clientsSchema>;
 type ClientFilter = z.infer<typeof clientFilterSchema>;
 
-export function StageDetails({ Id, color, name }: stageProps) {
+export function StageDetails({ Id, groupId, color, name }: stageProps) {
   const {
     handleSetSelectedStage,
-    selectedGroupId,
     handleSetClient,
     client,
     handleSetClientCredential,
@@ -61,7 +62,6 @@ export function StageDetails({ Id, color, name }: stageProps) {
 
   const {
     data: clients,
-    error,
     isPending,
   } = useQuery({
     queryKey: ["clients", "stage", Id],
@@ -121,9 +121,16 @@ export function StageDetails({ Id, color, name }: stageProps) {
     },
     onSuccess: () => {
       NotificationSuccess("Etapa excluída!");
-      void queryClient.invalidateQueries({
-        queryKey: ["stage", selectedGroupId],
-      });
+      if (groupId) {
+        queryClient.setQueryData<{ Id?: string }[]>(
+          ["stage", groupId],
+          (stages) => stages?.filter((stage) => stage.Id !== Id),
+        );
+        void queryClient.invalidateQueries({
+          queryKey: ["stage", groupId],
+          exact: true,
+        });
+      }
       queryClient.removeQueries({ queryKey: ["clients", "stage", Id] });
       handleSetSelectedStage(null);
     },
@@ -152,20 +159,25 @@ export function StageDetails({ Id, color, name }: stageProps) {
         <div className="flex gap-2 items-center">
           <SquareIcon fill={color} color={color} size={20} />
           <p className="text-accent-foreground">{truncateText(name)}</p>
-          <small className="text-muted-foreground">{truncateText(Id)?.slice(0,4)}</small>
-        </div>
-        <button
-          type="button"
-          onClick={() => deleteStageMutation.mutate()}
-          disabled={!Id || deleteStageMutation.isPending}
-          aria-label={`Excluir etapa ${name}`}
-          className="flex cursor-pointer items-center gap-2 rounded-[4px] bg-red-300 px-2 text-red-800 shadow-md disabled:cursor-not-allowed disabled:opacity-50"
-        >
-          <small>
-            {deleteStageMutation.isPending ? "Excluindo..." : "Deletar"}
+          <small className="text-muted-foreground">
+            {truncateText(Id)?.slice(0, 4)}
           </small>
-          <XIcon size={16} />
-        </button>
+        </div>
+        <DeleteConfirmationDialog
+          onConfirm={() => deleteStageMutation.mutate()}
+        >
+          <button
+            type="button"
+            disabled={!Id || deleteStageMutation.isPending}
+            aria-label={`Excluir etapa ${name}`}
+            className="flex cursor-pointer items-center gap-2 rounded-[4px] bg-red-300 px-2 text-red-800 shadow-md disabled:cursor-not-allowed disabled:opacity-50"
+          >
+            <small>
+              {deleteStageMutation.isPending ? "Excluindo..." : "Deletar"}
+            </small>
+            <XIcon size={16} />
+          </button>
+        </DeleteConfirmationDialog>
       </div>
 
       <div className="flex px-4 items-center justify-between gap-2">
@@ -188,15 +200,6 @@ export function StageDetails({ Id, color, name }: stageProps) {
       ) : isPending ? (
         <p role="status" className="p-2 text-sm text-muted-foreground">
           Carregando clientes...
-        </p>
-      ) : error ? (
-        <p role="alert" className="p-2 text-sm text-destructive">
-          Não foi possível carregar os clientes:{" "}
-          {axios.isAxiosError(error)
-            ? String(error.response?.data?.message || error.message)
-            : error instanceof Error
-              ? error.message
-              : "Ocorreu um erro inesperado."}
         </p>
       ) : (
         <div className="grid gap-2 p-2">
