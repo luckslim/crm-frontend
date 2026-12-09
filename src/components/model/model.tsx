@@ -5,19 +5,12 @@ import {
   CogIcon,
   FaceNeutralIcon,
   PlusIcon,
-  SearchIcon,
+  Trash2Icon,
   XIcon,
 } from "lucide-react";
 import { useContext, useState } from "react";
 import { useForm } from "react-hook-form";
-import z from "zod";
-import {
-  Sheet,
-  SheetContent,
-  SheetDescription,
-  SheetHeader,
-  SheetTitle,
-} from "../ui/sheet";
+import { z } from "zod";
 import { Button } from "../ui/button";
 import {
   Dialog,
@@ -35,6 +28,7 @@ import axios from "axios";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { truncateText } from "@/utils/text-small";
 import { AppContext } from "@/utils/app-context";
+import Search from "./search";
 
 const model = z.object({
   Id: z.string().optional(),
@@ -42,12 +36,25 @@ const model = z.object({
 });
 
 type Model = z.infer<typeof model>;
+
+const deleteModelResponseSchema = z.object({
+  message: z.string(),
+});
+
+function getErrorMessage(error: unknown) {
+  if (axios.isAxiosError(error)) {
+    return String(error.response?.data?.message || error.message);
+  }
+  if (error instanceof z.ZodError) {
+    return "A resposta do servidor está em formato inválido.";
+  }
+  return error instanceof Error ? error.message : "Ocorreu um erro inesperado.";
+}
+
 export default function Model() {
   const { modelState, handleSetModelState } = useContext(AppContext);
 
   const [isEditingModelName, setIsEditingModelName] = useState(false);
-
-  const [open, setOpen] = useState(false);
 
   const queryClient = useQueryClient();
 
@@ -71,14 +78,46 @@ export default function Model() {
     },
   });
 
-  const { data: dataModel } = useQuery({
+  const { data: dataModel } = useQuery<Model | null>({
     queryKey: ["model"],
     queryFn: handleGetModel,
   });
 
+  const deleteModelMutation = useMutation({
+    mutationFn: async () => {
+      if (!dataModel?.Id) {
+        throw new Error("O ID do modelo não está disponível.");
+      }
+
+      const accessToken = Cookies.get("token");
+      if (!accessToken) {
+        throw new Error("Sua sessão expirou. Entre novamente para continuar.");
+      }
+
+      const response = await Axios.delete(
+        `/admin/models/${encodeURIComponent(dataModel.Id)}`,
+        { headers: { Authorization: `Bearer ${accessToken}` } },
+      );
+
+      return deleteModelResponseSchema.parse(response.data);
+    },
+    onSuccess: ({ message }) => {
+      NotificationSuccess("Modelo excluído!", message);
+      handleSetModelState({ Id: "undefined" });
+      queryClient.setQueryData<Model | null>(["model"], null);
+      void queryClient.invalidateQueries({ queryKey: ["group"] });
+      void queryClient.invalidateQueries({ queryKey: ["stage"] });
+      void queryClient.invalidateQueries({ queryKey: ["clients", "stage"] });
+      setIsEditingModelName(false);
+    },
+    onError: (error) => {
+      NotificationFail("Falha ao excluir modelo", getErrorMessage(error));
+    },
+  });
+
   const { register, handleSubmit } = useForm<Model>({
     resolver: zodResolver(model),
-    defaultValues: dataModel,
+    defaultValues: dataModel ?? undefined,
   });
 
   async function handleGetModel(): Promise<Model> {
@@ -159,99 +198,7 @@ export default function Model() {
   return (
     <>
       <ToastContainer />
-      <div className="grid gap-2">
-        <div className="flex gap-2 items-center">
-          <input
-            placeholder="Oque você está procurando?"
-            type="text"
-            className="w-full outline-none p-2 border-b text-muted-foreground border-slate-400 "
-          />
-          <select name="" id="" className="p-1 text-muted-foreground">
-            <option value="model">Modelo</option>
-            <option value="client">Client</option>
-          </select>
-          <button className="p-2 shadow-md text-muted-foreground rounded-[4px] hover:opacity-60 cursor-pointer">
-            <SearchIcon size={20} />
-          </button>
-        </div>
-        <div className="p-2 pr-3 max-h-[50vh] overflow-auto">
-          <span className="flex gap-2 shadow-md p-2 items-center text-muted-foreground rounded-[4px] hover:opacity-60 cursor-pointer">
-            <BoxIcon size={20} />
-            <p>model</p>
-            <small>{crypto.randomUUID()}</small>
-          </span>
-          <span className="flex gap-2 shadow-md p-2 items-center text-muted-foreground rounded-[4px] hover:opacity-60 cursor-pointer">
-            <BoxIcon size={20} />
-            <p>model</p>
-            <small>{crypto.randomUUID()}</small>
-          </span>
-          <span className="flex gap-2 shadow-md p-2 items-center text-muted-foreground rounded-[4px] hover:opacity-60 cursor-pointer">
-            <BoxIcon size={20} />
-            <p>model</p>
-            <small>{crypto.randomUUID()}</small>
-          </span>
-          <span className="flex gap-2 shadow-md p-2 items-center text-muted-foreground rounded-[4px] hover:opacity-60 cursor-pointer">
-            <BoxIcon size={20} />
-            <p>model</p>
-            <small>{crypto.randomUUID()}</small>
-          </span>
-          <span className="flex gap-2 shadow-md p-2 items-center text-muted-foreground rounded-[4px] hover:opacity-60 cursor-pointer">
-            <BoxIcon size={20} />
-            <p>model</p>
-            <small>{crypto.randomUUID()}</small>
-          </span>
-          <span className="flex gap-2 shadow-md p-2 items-center text-muted-foreground rounded-[4px] hover:opacity-60 cursor-pointer">
-            <BoxIcon size={20} />
-            <p>model</p>
-            <small>{crypto.randomUUID()}</small>
-          </span>
-          <span className="flex gap-2 shadow-md p-2 items-center text-muted-foreground rounded-[4px] hover:opacity-60 cursor-pointer">
-            <BoxIcon size={20} />
-            <p>model</p>
-            <small>{crypto.randomUUID()}</small>
-          </span>
-          <span className="flex gap-2 shadow-md p-2 items-center text-muted-foreground rounded-[4px] hover:opacity-60 cursor-pointer">
-            <BoxIcon size={20} />
-            <p>model</p>
-            <small>{crypto.randomUUID()}</small>
-          </span>
-          <span className="flex gap-2 shadow-md p-2 items-center text-muted-foreground rounded-[4px] hover:opacity-60 cursor-pointer">
-            <BoxIcon size={20} />
-            <p>model</p>
-            <small>{crypto.randomUUID()}</small>
-          </span>
-          <span className="flex gap-2 shadow-md p-2 items-center text-muted-foreground rounded-[4px] hover:opacity-60 cursor-pointer">
-            <BoxIcon size={20} />
-            <p>model</p>
-            <small>{crypto.randomUUID()}</small>
-          </span>
-          <span className="flex gap-2 shadow-md p-2 items-center text-muted-foreground rounded-[4px] hover:opacity-60 cursor-pointer">
-            <BoxIcon size={20} />
-            <p>model</p>
-            <small>{crypto.randomUUID()}</small>
-          </span>
-          <span className="flex gap-2 shadow-md p-2 items-center text-muted-foreground rounded-[4px] hover:opacity-60 cursor-pointer">
-            <BoxIcon size={20} />
-            <p>model</p>
-            <small>{crypto.randomUUID()}</small>
-          </span>
-          <span className="flex gap-2 shadow-md p-2 items-center text-muted-foreground rounded-[4px] hover:opacity-60 cursor-pointer">
-            <BoxIcon size={20} />
-            <p>model</p>
-            <small>{crypto.randomUUID()}</small>
-          </span>
-          <span className="flex gap-2 shadow-md p-2 items-center text-muted-foreground rounded-[4px] hover:opacity-60 cursor-pointer">
-            <BoxIcon size={20} />
-            <p>model</p>
-            <small>{crypto.randomUUID()}</small>
-          </span>
-          <span className="flex gap-2 shadow-md p-2 items-center text-muted-foreground rounded-[4px] hover:opacity-60 cursor-pointer">
-            <BoxIcon size={20} />
-            <p>model</p>
-            <small>{crypto.randomUUID()}</small>
-          </span>
-        </div>
-      </div>
+      <Search />
       <div className="grid gap-2 p-4 shadow-xl rounded-lg">
         <div className="flex items-center justify-between gap-2">
           <p>Modelo</p>
@@ -298,75 +245,73 @@ export default function Model() {
 
         {dataModel ? (
           <div className="flex gap-2 items-center">
-            <Sheet open={open} onOpenChange={setOpen}>
-              <div
-                onClick={() => {
-                  if (!isEditingModelName) {
-                    setOpen(true);
-                  }
-                }}
-                className="w-full p-2 flex items-center border shadow-md gap-2 rounded-bl-[4px] rounded-tl-[4px] hover:opacity-60"
-              >
-                <BoxIcon size={20} />
-                {isEditingModelName ? (
-                  <form
-                    onSubmit={handleSubmit((data) =>
-                      editModelMutation.mutate(data),
-                    )}
-                    onClick={(event) => event.stopPropagation()}
-                    className="flex w-full items-center gap-2"
-                  >
-                    <div className="grid w-full gap-1">
-                      <input
-                        type="text"
-                        {...register("company")}
-                        aria-label="Nome do modelo"
-                        className="w-full  text-muted-foreground text-[12px] p-2 bg-white border outline-none focus:border-primary focus:ring-0 rounded-[4px]"
-                      />
-                    </div>
-                    <div className="flex shrink-0 gap-2 bg-slate-100 p-2 rounded-2xl">
-                      <button
-                        type="button"
-                        onClick={handleCancelModelNameEdit}
-                        aria-label="Cancelar edição do nome do modelo"
-                        className="p-2 border shadow-md bg-slate-50 rounded-bl-[4px] rounded-tl-[4px] hover:opacity-60"
-                      >
-                        <XIcon size={16} />
-                      </button>
-                      <button
-                        type="submit"
-                        aria-label="Confirmar nome do modelo"
-                        className="p-2 border shadow-md bg-slate-50 rounded-br-[4px] rounded-tr-[4px] hover:opacity-60"
-                      >
-                        <PlusIcon size={16} />
-                      </button>
-                    </div>
-                  </form>
-                ) : (
-                  <>
-                    <span>{truncateText(dataModel?.company)}</span>
-                    <small className="text-muted-foreground">
-                      {truncateText(dataModel?.Id)}
-                    </small>
-                  </>
-                )}
-              </div>
-              <SheetContent side="top">
-                <SheetHeader>
-                  <SheetTitle>Are you absolutely sure?</SheetTitle>
-                  <SheetDescription>
-                    This action cannot be undone.
-                  </SheetDescription>
-                </SheetHeader>
-              </SheetContent>
-            </Sheet>
+            <div className="w-full p-2 flex items-center border shadow-md gap-2 rounded-bl-[4px] rounded-tl-[4px]">
+              <BoxIcon size={20} />
+              {isEditingModelName ? (
+                <form
+                  onSubmit={handleSubmit((data) =>
+                    editModelMutation.mutate(data),
+                  )}
+                  className="flex w-full items-center gap-2"
+                >
+                  <div className="grid w-full gap-1">
+                    <input
+                      type="text"
+                      {...register("company")}
+                      aria-label="Nome do modelo"
+                      className="w-full  text-muted-foreground text-[12px] p-2 bg-white border outline-none focus:border-primary focus:ring-0 rounded-[4px]"
+                    />
+                  </div>
+                  <div className="flex shrink-0 gap-2 bg-slate-100 p-2 rounded-2xl">
+                    <button
+                      type="button"
+                      onClick={handleCancelModelNameEdit}
+                      disabled={deleteModelMutation.isPending}
+                      aria-label="Cancelar edição do nome do modelo"
+                      className="p-2 border shadow-md bg-slate-50 rounded-bl-[4px] rounded-tl-[4px] hover:opacity-60 disabled:cursor-not-allowed disabled:opacity-50"
+                    >
+                      <XIcon size={16} />
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => deleteModelMutation.mutate()}
+                      disabled={
+                        deleteModelMutation.isPending ||
+                        editModelMutation.isPending
+                      }
+                      aria-label="Excluir modelo"
+                      title={
+                        deleteModelMutation.isPending
+                          ? "Excluindo modelo..."
+                          : "Excluir modelo"
+                      }
+                      className="p-2 border shadow-md bg-red-50 text-red-700 rounded-[4px] hover:opacity-60 disabled:cursor-not-allowed disabled:opacity-50"
+                    >
+                      <Trash2Icon size={16} />
+                    </button>
+                    <button
+                      type="submit"
+                      disabled={deleteModelMutation.isPending}
+                      aria-label="Confirmar nome do modelo"
+                      className="p-2 border shadow-md bg-slate-50 rounded-br-[4px] rounded-tr-[4px] hover:opacity-60 disabled:cursor-not-allowed disabled:opacity-50"
+                    >
+                      <PlusIcon size={16} />
+                    </button>
+                  </div>
+                </form>
+              ) : (
+                <>
+                  <span>{truncateText(dataModel?.company)}</span>
+                  <small className="text-muted-foreground">
+                    {truncateText(dataModel?.Id)}
+                  </small>
+                </>
+              )}
+            </div>
             {!isEditingModelName && (
               <button
                 type="button"
-                onClick={() => {
-                  //reset({ name: modelName });
-                  setIsEditingModelName(true);
-                }}
+                onClick={() => setIsEditingModelName(true)}
                 aria-label="Editar nome do modelo"
                 className="p-2 border shadow-md rounded-br-[4px] rounded-tr-[4px] hover:opacity-60"
               >
