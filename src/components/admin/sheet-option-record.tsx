@@ -1,9 +1,4 @@
-import {
-  FaceNeutralIcon,
-  ListIcon,
-  PlusIcon,
-  TrashIcon,
-} from "lucide-react";
+import { FaceNeutralIcon, ListIcon, PlusIcon, TrashIcon } from "lucide-react";
 import {
   SheetContent,
   SheetDescription,
@@ -158,51 +153,6 @@ export default function SheetOptionRecord() {
             <small className="text-muted-foreground">Dados da Ficha</small>
           </SheetDescription>
           <div className="grid ">
-            <div className="flex-col p-3 scrollbar-thin overflow-auto h-[83vh]">
-              {dataOption?.length ? (
-                dataOption.map((item) => (
-                  <div
-                    key={item.Id}
-                    className="flex mb-5 items-center p-2 justify-between border-b border-b-slate-500"
-                  >
-                    <div className="grid gap-1 w-full">
-                      <small className="felx gap-2 text-muted-foreground">
-                        {item.option}{" "}
-                        <Badge className="bg-gray-100 text-gray-900">
-                          {item.type}
-                        </Badge>
-                      </small>
-                    </div>
-                    <div
-                      role="button"
-                      tabIndex={0}
-                      aria-label={`Excluir ${item.option}`}
-                      onClick={() => deleteOptionMutation.mutate(item.Id)}
-                      onKeyDown={(event) => {
-                        if (event.key === "Enter" || event.key === " ") {
-                          event.preventDefault();
-                          deleteOptionMutation.mutate(item.Id);
-                        }
-                      }}
-                      className="cursor-pointer text-muted-foreground"
-                    >
-                      <TrashIcon size={16} />
-                    </div>
-                  </div>
-                ))
-              ) : (
-                dataOption && (
-                  <div className="grid gap-1 shadow-md rounded-md p-2">
-                    <p className="flex gap-2 items-center text-accent-foreground">
-                      Não há opções <FaceNeutralIcon size={20} />
-                    </p>
-                    <small className="flex gap-2 items-center text-muted-foreground">
-                      Crie suas próprias opções de ficha
-                    </small>
-                  </div>
-                )
-              )}
-            </div>
             <div>
               <form
                 className="flex gap-2 p-2 shadow-md items-center"
@@ -231,6 +181,49 @@ export default function SheetOptionRecord() {
                   <PlusIcon size={20} />
                 </button>
               </form>
+            </div>
+            <div className="flex-col p-3 scrollbar-thin overflow-auto h-[83vh]">
+              {dataOption?.length
+                ? dataOption.map((item) => (
+                    <div
+                      key={item.Id}
+                      className="flex mb-5 items-center p-2 justify-between border-b border-b-slate-500"
+                    >
+                      <div className="grid gap-1 w-full">
+                        <small className="felx gap-2 text-muted-foreground">
+                          {item.option}{" "}
+                          <Badge className="bg-gray-100 text-gray-900">
+                            {item.type}
+                          </Badge>
+                        </small>
+                      </div>
+                      <div
+                        role="button"
+                        tabIndex={0}
+                        aria-label={`Excluir ${item.option}`}
+                        onClick={() => deleteOptionMutation.mutate(item.Id)}
+                        onKeyDown={(event) => {
+                          if (event.key === "Enter" || event.key === " ") {
+                            event.preventDefault();
+                            deleteOptionMutation.mutate(item.Id);
+                          }
+                        }}
+                        className="cursor-pointer text-muted-foreground"
+                      >
+                        <TrashIcon size={16} />
+                      </div>
+                    </div>
+                  ))
+                : dataOption && (
+                    <div className="grid gap-1 shadow-md rounded-md p-2">
+                      <p className="flex gap-2 items-center text-accent-foreground">
+                        Não há opções <FaceNeutralIcon size={20} />
+                      </p>
+                      <small className="flex gap-2 items-center text-muted-foreground">
+                        Crie suas próprias opções de ficha
+                      </small>
+                    </div>
+                  )}
             </div>
           </div>
         </SheetHeader>

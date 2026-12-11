@@ -1,17 +1,11 @@
-import {
-  ArrowLeftIcon,
-  CirclePlusIcon,
-  MailIcon,
-  RectangleEllipsisIcon,
-  UserIcon,
-} from "lucide-react";
 import { zodResolver } from "@hookform/resolvers/zod";
 import axios from "axios";
-import { useForm } from "react-hook-form";
+import { useForm, type FieldErrors } from "react-hook-form";
 import { useNavigate } from "react-router-dom";
 import { Axios } from "@/utils/axios";
 import { NotificationFail, NotificationSuccess } from "@/utils/notification";
 import * as z from "zod";
+import { ArrowLeftIcon } from "lucide-react";
 
 const registerSchema = z
   .object({
@@ -33,10 +27,19 @@ export default function RegisterPage() {
   const {
     register,
     handleSubmit,
-    formState: { errors },
   } = useForm<Register>({
     resolver: zodResolver(registerSchema),
   });
+
+  function handleInvalid(errors: FieldErrors<Register>) {
+    const firstError = Object.values(errors).find((error) => error?.message)
+      ?.message;
+
+    NotificationFail(
+      "Erro no cadastro",
+      String(firstError ?? "Verifique os campos informados."),
+    );
+  }
 
   async function handleRegister(data: Register) {
     try {
@@ -69,105 +72,57 @@ export default function RegisterPage() {
 
   return (
     <>
-      <main className="h-screen">
-        <div
-          onClick={() => navigate("/login")}
-          className="flex items-center p-4 cursor-pointer"
+      <div className="p-2" >
+        <button onClick={()=> navigate("/login")} className="flex px-4 py-1 gap-2 rounded-md items-center shadow-md text-muted-foreground cursor-pointer hover:opacity-60"><ArrowLeftIcon size={20}/>Voltar a home</button>
+      </div>
+      <main className="flex h-screen items-center justify-center">
+        <form
+          onSubmit={handleSubmit(handleRegister, handleInvalid)}
+          className="grid  w-full gap-6 p-15"
         >
-          <ArrowLeftIcon size={16} className="text-muted-foreground" />
-          <p className="text-muted-foreground text-[12px] bg-white p-1 rounded-md">
-            Voltar para o Login
-          </p>
-        </div>
-        <div className="p-2">
-          <form
-            onSubmit={handleSubmit(handleRegister)}
-            className="grid p-10 gap-8  bg-white rounded-md shadow-md"
+          <div className="w-full  justify-start">
+            <small>Nome</small>
+            <input
+              placeholder="Insira seu nome..."
+              type="text"
+              {...register("name")}
+              className="w-full outline-none border-b-2 border-slate-300 text-muted-foreground"
+            />
+          </div>
+          <div className="w-full  justify-start">
+            <small>Email</small>
+            <input
+              placeholder="Insira seu email..."
+              type="email"
+              {...register("email")}
+              className="w-full outline-none border-b-2 border-slate-300 text-muted-foreground"
+            />
+          </div>
+          <div className="w-full  justify-start">
+            <small>Senha</small>
+            <input
+              placeholder="Insira sua senha..."
+              {...register("password")}
+              type="password"
+              className="w-full outline-none border-b border-slate-300 text-muted-foreground"
+            />
+          </div>
+          <div className="w-full  justify-start">
+            <small>Confirme sua senha</small>
+            <input
+              placeholder="Confirme sua senha..."
+              {...register("confirmPassword")}
+              type="password"
+              className="w-full outline-none border-b border-slate-300 text-muted-foreground"
+            />
+          </div>
+          <button
+            type="submit"
+            className="bg-slate-950 text-accent p-2 rounded-[4px] cursor-pointer hover:opacity-60"
           >
-            <label className="grid gap-1 items-center">
-              <span className="flex gap-1 justify-center w-full">
-                <input
-                  type="text"
-                  {...register("name")}
-                  placeholder="Insira seu Nome..."
-                  className="w-full text-blue-900 text-[12px] p-2 bg-white shadow-md outline-none focus:border-primary focus:ring-0 rounded-[4px]"
-                />
-                <span className="flex items-center bg-blue-500 rounded-br-[4px] rounded-tr-[4px] p-1">
-                  <UserIcon size={20} className="text-blue-50" />
-                </span>
-              </span>
-              {errors.name && (
-                <small className="text-red-600">{errors.name.message}</small>
-              )}
-            </label>
-            <label className="grid gap-1 items-center">
-              <span className="flex gap-1 justify-center w-full">
-                <input
-                  type="email"
-                  {...register("email")}
-                  placeholder="Insira seu Email..."
-                  className="w-full text-blue-900 text-[12px] p-2 bg-white shadow-md outline-none focus:border-primary focus:ring-0 rounded-[4px]"
-                />
-                <span className="flex items-center bg-blue-500 rounded-br-[4px] rounded-tr-[4px] p-1">
-                  <MailIcon size={20} className="text-blue-50" />
-                </span>
-              </span>
-              {errors.email && (
-                <small className="text-red-600">{errors.email.message}</small>
-              )}
-            </label>
-
-            <label className="grid gap-1 items-center">
-              <span className="flex gap-1 justify-center w-full">
-                <input
-                  type="password"
-                  {...register("password")}
-                  placeholder="Insira sua Senha"
-                  className="w-full text-blue-900 text-[12px] p-2 bg-white shadow-md outline-none focus:border-primary focus:ring-0 rounded-[4px]"
-                />
-                <span className="flex items-center bg-blue-500 rounded-br-[4px] rounded-tr-[4px] p-1">
-                  <RectangleEllipsisIcon size={20} className="text-blue-50" />
-                </span>
-              </span>
-              {errors.password && (
-                <small className="text-red-600">
-                  {errors.password.message}
-                </small>
-              )}
-            </label>
-
-            <label className="grid gap-1 items-center">
-              <span className="flex gap-1 justify-center w-full">
-                <input
-                  type="password"
-                  {...register("confirmPassword")}
-                  placeholder="Confirme sua Senha"
-                  className="w-full text-blue-900 text-[12px] p-2 bg-white shadow-md outline-none focus:border-primary focus:ring-0 rounded-[4px]"
-                />
-                <span className="flex items-center bg-blue-500 rounded-br-[4px] rounded-tr-[4px] p-1">
-                  <RectangleEllipsisIcon size={20} className="text-blue-50" />
-                </span>
-              </span>
-              {errors.confirmPassword && (
-                <small className="text-red-600">
-                  {errors.confirmPassword.message}
-                </small>
-              )}
-            </label>
-
-            <div className="flex gap-1 justify-center w-full shadow-lg shadow-blue-500/50">
-              <button
-                type="submit"
-                className=" w-full bg-blue-500  text-blue-50 font-extrabold rounded-bl-[4px] rounded-tl-[4px] p-1 cursor-pointer"
-              >
-                <p>Cadastre-se</p>
-              </button>
-              <span className="flex items-center bg-blue-500 rounded-br-[4px] rounded-tr-[4px] p-1">
-                <CirclePlusIcon size={20} className=" text-blue-50" />
-              </span>
-            </div>
-          </form>
-        </div>
+            Cadastrar
+          </button>
+        </form>
       </main>
     </>
   );

@@ -6,11 +6,8 @@ export interface WhatsAppContact {
 
 export type WhatsAppErrorCode =
   | "WHATSAPP_NOT_OPEN"
-  | "BROWSER_API_UNAVAILABLE"
   | "CONTENT_SCRIPT_UNAVAILABLE"
   | "NO_CONVERSATION_SELECTED"
-  | "GROUP_CONVERSATION"
-  | "PHONE_NOT_FOUND"
   | "EXTRACTION_FAILED";
 
 export interface WhatsAppContactResult {

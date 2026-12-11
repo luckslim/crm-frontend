@@ -149,10 +149,7 @@ export default function ClientDetails({ Id, name }: ClientProps) {
       });
       return groupsSchema.parse(response.data);
     } catch (error) {
-      NotificationFail(
-        "Falha ao carregar grupos",
-        getErrorMessage(error),
-      );
+      NotificationFail("Falha ao carregar grupos", getErrorMessage(error));
       throw error;
     }
   }
@@ -165,10 +162,7 @@ export default function ClientDetails({ Id, name }: ClientProps) {
       });
       return stagesSchema.parse(response.data);
     } catch (error) {
-      NotificationFail(
-        "Falha ao carregar etapas",
-        getErrorMessage(error),
-      );
+      NotificationFail("Falha ao carregar etapas", getErrorMessage(error));
       throw error;
     }
   }
@@ -327,8 +321,7 @@ export default function ClientDetails({ Id, name }: ClientProps) {
     onSuccess: (_, deletedClientId) => {
       queryClient.setQueriesData<{ Id: string }[]>(
         { queryKey: ["clients", "stage"] },
-        (clients) =>
-          clients?.filter((client) => client.Id !== deletedClientId),
+        (clients) => clients?.filter((client) => client.Id !== deletedClientId),
       );
       void queryClient.invalidateQueries({ queryKey: ["clients", "stage"] });
       queryClient.removeQueries({ queryKey: answerQueryKey });

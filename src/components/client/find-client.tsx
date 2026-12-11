@@ -38,6 +38,11 @@ const recordResponseSchema = z.object({
   }),
 });
 
+const createdRecordResponseSchema = z.union([
+  recordResponseSchema,
+  z.object({ Id: z.string().min(1) }),
+]);
+
 function getErrorMessage(error: unknown) {
   if (axios.isAxiosError(error)) {
     return String(error.response?.data?.message || error.message);
@@ -47,11 +52,8 @@ function getErrorMessage(error: unknown) {
 
 const contactErrorMessages: Record<WhatsAppErrorCode, string> = {
   WHATSAPP_NOT_OPEN: "Abra o WhatsApp Web para buscar um contato.",
-  BROWSER_API_UNAVAILABLE: "Não foi possível acessar as abas do navegador.",
   CONTENT_SCRIPT_UNAVAILABLE: "Recarregue o WhatsApp Web e tente novamente.",
   NO_CONVERSATION_SELECTED: "Nenhuma conversa está aberta.",
-  GROUP_CONVERSATION: "A conversa selecionada é um grupo.",
-  PHONE_NOT_FOUND: "Não foi possível identificar o telefone deste contato.",
   EXTRACTION_FAILED: "Não foi possível ler os dados desta conversa.",
 };
 
@@ -66,11 +68,7 @@ export default function FindClient() {
     retry: false,
   });
 
-  const {
-    handleSubmit,
-    reset,
-    formState: { errors },
-  } = useForm<ClientForm>({
+  const { handleSubmit, reset } = useForm<ClientForm>({
     resolver: zodResolver(clientFormSchema),
     defaultValues: { clientName: "", cellphone: "" },
   });
@@ -136,18 +134,32 @@ export default function FindClient() {
         throw error;
       }
 
+      let createdRecordId: string | undefined;
       try {
-        await Axios.post(
+        const response = await Axios.post(
           "/admin/records",
           { clientId, groupId, stageId },
           config,
         );
+        const createdRecord = createdRecordResponseSchema.safeParse(
+          response.data,
+        );
+        if (createdRecord.success) {
+          createdRecordId =
+            "record" in createdRecord.data
+              ? createdRecord.data.record.Id
+              : createdRecord.data.Id;
+        }
       } catch (error) {
         NotificationFail(
           "Cliente criado, mas falhou ao criar o registro",
           getErrorMessage(error),
         );
         throw error;
+      }
+
+      if (createdRecordId) {
+        return createdRecordId;
       }
 
       try {
@@ -192,7 +204,7 @@ export default function FindClient() {
         >
           <ArrowLeftIcon size={16} />
         </button>
-        <div className="flex min-w-0 items-center gap-2">
+        <div className="flex items-center gap-2">
           <div className="flex h-8 w-8 shrink-0 items-center justify-center overflow-hidden rounded-[4px] bg-muted">
             {contact?.image ? (
               <img
@@ -230,6 +242,7 @@ export default function FindClient() {
               }
               className="shrink-0 cursor-pointer text-muted-foreground disabled:cursor-not-allowed disabled:opacity-40"
             >
+              Criar Registro
               <SquareArrowDownRightExit size={16} />
             </button>
           </form>
@@ -242,23 +255,6 @@ export default function FindClient() {
         </p>
       )}
 
-      {errors.clientName && (
-        <p role="alert" className="px-2 text-sm text-destructive">
-          {errors.clientName.message}
-        </p>
-      )}
-
-      {!isContactPending && !contact?.name?.trim() && !contactError && (
-        <p role="status" className="px-2 text-sm text-muted-foreground">
-          Não foi possível identificar o nome deste contato.
-        </p>
-      )}
-
-      {missingSelection && (
-        <p role="status" className="px-2 text-sm text-destructive">
-          Selecione um grupo e uma etapa antes de cadastrar o cliente.
-        </p>
-      )}
       {recordId && <RecordClient recordId={recordId} />}
     </main>
   );
