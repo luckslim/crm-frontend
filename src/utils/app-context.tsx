@@ -1,6 +1,8 @@
 import type { Stage } from "@/components/group/group-sheet";
 import { createContext, useState } from "react";
 
+/* eslint-disable react-refresh/only-export-components */
+
 export type Model = {
   Id: string;
 };
@@ -10,6 +12,12 @@ export type ClientProps = {
   name: string;
 };
 
+export type FindClientProps = {
+  name: string;
+  urlImage: string;
+  cellphone: string;
+};
+
 export type AppContextProps = {
   modelState: Model;
   handleSetModelState: (data: Model) => void;
@@ -17,10 +25,12 @@ export type AppContextProps = {
   handleSetSelectedStage: (item: Stage | null) => void;
   selectedGroupId: string | null;
   handleSetSelectedGroupId: (groupId: string | null) => void;
-  client: boolean;
-  handleSetClient: (value?: boolean) => void;
   handleSetClientCredential: (data: ClientProps | null) => void;
   clientState: ClientProps | null;
+  findClientState: boolean;
+  handleSetFindClientState: (visible: boolean) => void;
+  findClientCredential: FindClientProps | null;
+  handleSetFindClientCredential: (data: FindClientProps | null) => void;
 };
 
 const AppContext = createContext<AppContextProps>({} as AppContextProps);
@@ -32,11 +42,14 @@ const AppProvider = ({ children }: { children: React.ReactNode }) => {
 
   const [clientState, SetClientState] = useState<ClientProps | null>(null);
 
+  const [findClientState, setFindClientState] = useState(false);
+
+  const [findClientCredential, setFindClientCredential] =
+    useState<FindClientProps | null>(null);
+
   const [selectedStage, setSelectedStage] = useState<Stage | null>(null);
 
   const [selectedGroupId, setSelectedGroupId] = useState<string | null>(null);
-
-  const [client, SetClient] = useState<boolean>(false);
 
   function handleSetModelState(data: Model) {
     SetModelState(data);
@@ -50,13 +63,18 @@ const AppProvider = ({ children }: { children: React.ReactNode }) => {
     setSelectedGroupId(groupId);
   }
 
-  function handleSetClient(value?: boolean) {
-    SetClient((current) => value ?? !current);
-  }
-
   function handleSetClientCredential(data: ClientProps | null) {
     SetClientState(data);
   }
+
+  function handleSetFindClientState(visible: boolean) {
+    setFindClientState(visible);
+  }
+
+  function handleSetFindClientCredential(data: FindClientProps | null) {
+    setFindClientCredential(data);
+  }
+
   return (
     <>
       <AppContext.Provider
@@ -67,10 +85,12 @@ const AppProvider = ({ children }: { children: React.ReactNode }) => {
           handleSetSelectedStage,
           selectedGroupId,
           handleSetSelectedGroupId,
-          client,
-          handleSetClient,
           handleSetClientCredential,
           clientState,
+          findClientState,
+          handleSetFindClientState,
+          findClientCredential,
+          handleSetFindClientCredential,
         }}
       >
         {children}

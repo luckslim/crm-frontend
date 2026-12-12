@@ -60,15 +60,19 @@ function isContactResult(value: unknown): value is WhatsAppContactResult {
 
 export async function getActiveWhatsAppContact(): Promise<WhatsAppContactResult> {
   if (typeof chrome === "undefined" || !chrome.tabs) {
+    console.log("[WhatsApp] chrome.tabs indisponível.");
     return failure("BROWSER_API_UNAVAILABLE");
   }
 
   let tabs: ChromeTab[];
   try {
     tabs = await chrome.tabs.query({ active: true, lastFocusedWindow: true });
-  } catch {
+  } catch (error) {
+    console.log("[WhatsApp] Falha ao buscar abas:", error);
     return failure("BROWSER_API_UNAVAILABLE");
   }
+
+  console.log("[WhatsApp] Abas encontradas:", tabs);
 
   const whatsappTab = tabs.find((tab) => {
     if (!tab.url) return false;
@@ -86,11 +90,16 @@ export async function getActiveWhatsAppContact(): Promise<WhatsAppContactResult>
     response = await chrome.tabs.sendMessage(whatsappTab.id, {
       type: "WHATSAPP_GET_ACTIVE_CONTACT",
     });
-  } catch {
+  } catch (error) {
+    console.log("[WhatsApp] Falha ao enviar mensagem ao content script:", error);
     return failure("CONTENT_SCRIPT_UNAVAILABLE");
   }
 
-  return isContactResult(response)
-    ? response
-    : failure("EXTRACTION_FAILED");
+  console.log("[WhatsApp] Resposta do content script:", response);
+  if (isContactResult(response)) {
+    return response;
+  }
+
+  console.log("[WhatsApp] Resposta inválida do content script.");
+  return failure("EXTRACTION_FAILED");
 }

@@ -3,7 +3,7 @@
   "name": "App",
   "version": "1.0.0",
   "description": "Aplicativo exibido no painel lateral do navegador.",
-  "permissions": ["sidePanel"],
+  "permissions": ["sidePanel", "tabs"],
   "host_permissions": ["https://web.whatsapp.com/*"],
   "content_scripts": [
     {

@@ -22,8 +22,12 @@ chrome.runtime.onMessage.addListener((message, _sender, sendResponse) => {
     "type" in message &&
     (message as WhatsAppContactRequest).type === "WHATSAPP_GET_ACTIVE_CONTACT"
   ) {
+    console.log("[WhatsApp] Solicitação de contato recebida.");
     void extractActiveContact().then(
-      sendResponse,
+      (result) => {
+        console.log("[WhatsApp] Contato extraído:", result);
+        sendResponse(result);
+      },
       () =>
         sendResponse({
           success: false,

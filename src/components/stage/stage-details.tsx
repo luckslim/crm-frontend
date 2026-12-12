@@ -5,6 +5,7 @@ import axios from "axios";
 import Cookies from "js-cookie";
 import {
   ArrowLeftIcon,
+  LoaderCircle,
   PlusIcon,
   SquareIcon,
   UserRound,
@@ -13,13 +14,14 @@ import {
 import { useForm, useWatch } from "react-hook-form";
 import { z } from "zod";
 import { Button } from "../ui/button";
-import { useContext } from "react";
-import FindClient from "../client/find-client";
+import { useContext, useState } from "react";
 import { AppContext } from "@/utils/app-context";
 import { Axios } from "@/utils/axios";
 import { NotificationFail, NotificationSuccess } from "@/utils/notification";
 import ClientDetails from "../client/client-details";
+import FindClient from "../client/find-client";
 import { DeleteConfirmationDialog } from "../ui/delete-confirmation-dialog";
+import { findActiveWhatsAppClient } from "@/features/whatsapp";
 
 type stageProps = {
   Id?: string;
@@ -43,12 +45,15 @@ type Clients = z.infer<typeof clientsSchema>;
 type ClientFilter = z.infer<typeof clientFilterSchema>;
 
 export function StageDetails({ Id, groupId, color, name }: stageProps) {
+  const [isFindingClient, setIsFindingClient] = useState(false);
   const {
     handleSetSelectedStage,
-    handleSetClient,
-    client,
     handleSetClientCredential,
     clientState,
+    findClientState,
+    handleSetFindClientState,
+    findClientCredential,
+    handleSetFindClientCredential,
   } = useContext(AppContext);
   const { control, register } = useForm<ClientFilter>({
     resolver: zodResolver(clientFilterSchema),
@@ -60,10 +65,7 @@ export function StageDetails({ Id, groupId, color, name }: stageProps) {
     .toLocaleLowerCase();
   const queryClient = useQueryClient();
 
-  const {
-    data: clients,
-    isPending,
-  } = useQuery({
+  const { data: clients, isPending } = useQuery({
     queryKey: ["clients", "stage", Id],
     queryFn: async (): Promise<Clients> => {
       if (!Id) {
@@ -90,7 +92,6 @@ export function StageDetails({ Id, groupId, color, name }: stageProps) {
         throw requestError;
       }
     },
-    enabled: Boolean(Id) && !client,
     retry: false,
   });
 
@@ -136,6 +137,21 @@ export function StageDetails({ Id, groupId, color, name }: stageProps) {
     },
   });
 
+  async function handleFindClient() {
+    setIsFindingClient(true);
+    const client = await findActiveWhatsAppClient();
+    setIsFindingClient(false);
+
+    if (!client) {
+      handleSetFindClientState(false);
+      handleSetFindClientCredential(null);
+      return null;
+    }
+
+    handleSetFindClientCredential(client);
+    handleSetFindClientState(true);
+  }
+
   const filteredClients = clients?.filter((item) =>
     item.name.toLocaleLowerCase().includes(search),
   );
@@ -143,10 +159,18 @@ export function StageDetails({ Id, groupId, color, name }: stageProps) {
   if (clientState) {
     return <ClientDetails name={clientState.name} Id={clientState.Id} />;
   }
-  if (client) {
-    return <FindClient />;
-  }
 
+  if (findClientState) {
+    return (
+      <FindClient
+        name={findClientCredential?.name}
+        urlImage={findClientCredential?.urlImage}
+        cellphone={findClientCredential?.cellphone}
+        stageId={Id}
+        groupId={groupId}
+      />
+    );
+  }
   return (
     <>
       <div className="flex items-center gap-2 shadow-md p-2">
@@ -182,15 +206,33 @@ export function StageDetails({ Id, groupId, color, name }: stageProps) {
 
       <div className="flex px-4 items-center justify-between gap-2">
         <p className="text-muted-foreground">Clientes</p>
-        <Button
-          variant={"outline"}
-          onClick={() => handleSetClient()}
-          size={"xs"}
-          className="bg-slate-200 text-muted-foreground"
-        >
-          Novo cliente
-          <PlusIcon />
-        </Button>
+        {findClientState && findClientCredential ? (
+          <FindClient
+            name={findClientCredential.name}
+            urlImage={findClientCredential.urlImage}
+          />
+        ) : isFindingClient ? (
+          <Button
+            variant="outline"
+            size="xs"
+            disabled
+            className="bg-slate-200 text-muted-foreground"
+          >
+            Buscando
+            <LoaderCircle className="animate-spin" />
+          </Button>
+        ) : (
+          <Button
+            type="button"
+            onClick={handleFindClient}
+            variant="outline"
+            size="xs"
+            className="bg-slate-200 text-muted-foreground"
+          >
+            Novo cliente
+            <PlusIcon />
+          </Button>
+        )}
       </div>
 
       {!Id ? (

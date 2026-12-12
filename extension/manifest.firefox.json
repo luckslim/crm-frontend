@@ -3,6 +3,7 @@
   "name": "App",
   "version": "1.0.0",
   "description": "Aplicativo exibido na barra lateral do navegador.",
+  "permissions": ["tabs"],
   "host_permissions": ["https://web.whatsapp.com/*"],
   "content_scripts": [
     {

@@ -48,8 +48,9 @@ export default function Group() {
     modelState,
     handleSetSelectedStage,
     handleSetSelectedGroupId,
-    handleSetClient,
     handleSetClientCredential,
+    handleSetFindClientState,
+    handleSetFindClientCredential,
   } = useContext(AppContext);
 
   const [editingGroupId, setEditingGroupId] = useState<string | null>(null);
@@ -175,7 +176,6 @@ export default function Group() {
     setOpenGroupId(null);
     handleSetSelectedGroupId(null);
     handleSetSelectedStage(null);
-    handleSetClient(false);
     handleSetClientCredential(null);
   }
 
@@ -248,8 +248,9 @@ export default function Group() {
                       if (!isOpen) {
                         handleSetSelectedGroupId(null);
                         handleSetSelectedStage(null);
-                        handleSetClient(false);
                         handleSetClientCredential(null);
+                        handleSetFindClientState(false);
+                        handleSetFindClientCredential(null);
                       }
                     }}
                   >

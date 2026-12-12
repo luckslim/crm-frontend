@@ -251,9 +251,5 @@ export async function extractActiveContact(): Promise<WhatsAppContactResult> {
     return failure("NO_CONVERSATION_SELECTED");
   }
 
-  if (!contact.phone) {
-    return failure("PHONE_NOT_FOUND", contact);
-  }
-
   return { success: true, contact, error: null };
 }
