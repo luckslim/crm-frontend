@@ -4,27 +4,26 @@ import {
   BookmarkIcon,
   BoxIcon,
   CopyIcon,
+  GripIcon,
+  HashIcon,
+  ScanSearchIcon,
   SearchIcon,
   SquareIcon,
   Trash2Icon,
   UserIcon,
 } from "lucide-react";
-import { useState, type FormEvent } from "react";
+import { useContext, useState, type FormEvent } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { z } from "zod";
 import { Axios } from "@/utils/axios";
 import { NotificationFail, NotificationSuccess } from "@/utils/notification";
 import { truncateText } from "@/utils/text-small";
+import { formatDate } from "@/utils/format-date";
 import { Button } from "../ui/button";
-import {
-  Sheet,
-  SheetContent,
-  SheetDescription,
-  SheetHeader,
-  SheetTitle,
-} from "../ui/sheet";
+import { Sheet, SheetContent, SheetHeader } from "../ui/sheet";
 import { Badge } from "../ui/badge";
 import { DeleteConfirmationDialog } from "../ui/delete-confirmation-dialog";
+import { AppContext } from "@/utils/app-context";
 
 const searchInputSchema = z.object({
   term: z.string().trim().min(1, "Digite um termo para pesquisar."),
@@ -113,6 +112,7 @@ function getApiErrorMessage(error: unknown) {
 }
 
 export default function Search() {
+  const { handleSetClientInspectionTarget } = useContext(AppContext);
   const [searchTerm, setSearchTerm] = useState("");
   const [searchType, setSearchType] = useState<SearchType>("model");
   const [submittedSearch, setSubmittedSearch] = useState<{
@@ -385,22 +385,25 @@ export default function Search() {
             <>
               <SheetHeader>
                 <div className="flex items-center gap-4">
-                  <SheetTitle className="flex gap-2 ">
-                    {selectedResult.kind === "model" ? (
-                      <BoxIcon
-                        color={selectedResult.color ?? undefined}
-                        size={20}
-                      />
-                    ) : (
-                      <UserIcon
-                        color={selectedResult.color ?? undefined}
-                        size={20}
-                      />
-                    )}
-                    {selectedResult.kind === "model"
-                      ? "Modelo"
-                      : selectedResult.name}
-                  </SheetTitle>
+                  {selectedResult.kind === "model" ? (
+                    <BoxIcon
+                      color={selectedResult.color ?? undefined}
+                      size={20}
+                    />
+                  ) : (
+                    <>
+                      <span className="p-2 bg-slate-200 rounded-[4px]">
+                        <UserIcon
+                          color={selectedResult.color ?? undefined}
+                          size={20}
+                        />
+                      </span>
+                    </>
+                  )}
+                  {selectedResult.kind === "model"
+                    ? "Modelo"
+                    : selectedResult.name}
+
                   {selectedResult.kind === "model" && (
                     <Button
                       type="button"
@@ -428,21 +431,20 @@ export default function Search() {
                         type="button"
                         disabled={deleteClientMutation.isPending}
                         aria-label={`Excluir cliente ${selectedResult.name}`}
-                        className=" flex items-center gap-2 rounded-[4px] bg-red-100 px-3  text-red-800 shadow-md hover:opacity-60 disabled:cursor-not-allowed disabled:opacity-50"
+                        className="flex items-center gap-2 rounded-[4px] cursor-pointer text-muted-foreground justify-between h-5 px-2 bg-red-300 text-red-900 shadow-md hover:opacity-60 disabled:cursor-not-allowed disabled:opacity-50"
                       >
-                        <Trash2Icon size={16} />
-                        {deleteClientMutation.isPending
-                          ? "Excluindo..."
-                          : "Deletar"}
+                        <small>
+                          {deleteClientMutation.isPending
+                            ? "Excluindo..."
+                            : "Deletar"}
+                        </small>
+                        <Trash2Icon size={12} />
                       </button>
                     </DeleteConfirmationDialog>
                   )}
                 </div>
-                <SheetDescription>
-                  Informações retornadas pela pesquisa.
-                </SheetDescription>
               </SheetHeader>
-              <div className="grid max-h-[70vh] w-full gap-2 overflow-y-auto p-2 text-muted-foreground">
+              <div className="grid max-h-[70vh] w-full gap-2 overflow-auto p-2 text-muted-foreground">
                 {selectedResult.kind === "model" ? (
                   modelDetailsQuery.isPending ? (
                     <p role="status" className="p-2 text-sm">
@@ -456,7 +458,7 @@ export default function Search() {
                   ) : modelDetailsQuery.data ? (
                     <>
                       <div className="grid grid-cols-[8rem_minmax(0,1fr)] items-center gap-x-3 rounded-[4px] p-2 sm:grid-cols-[10rem_minmax(0,1fr)]">
-                        <p>Empresa</p>
+                        <p>Nome</p>
                         <small className="min-w-0 break-words">
                           {modelDetailsQuery.data.company}
                         </small>
@@ -470,8 +472,9 @@ export default function Search() {
                       <div className="grid grid-cols-[8rem_minmax(0,1fr)] items-center gap-x-3 rounded-[4px] p-2 sm:grid-cols-[10rem_minmax(0,1fr)]">
                         <p>Criado em</p>
                         <small className="min-w-0 break-words">
-                          {modelDetailsQuery.data.dateOfCreation.toLocaleString(
-                            "pt-BR",
+                          {formatDate(
+                            modelDetailsQuery.data.dateOfCreation,
+                            "datetime",
                           )}
                         </small>
                       </div>
@@ -499,86 +502,115 @@ export default function Search() {
                     {getApiErrorMessage(clientDetailsQuery.error)}
                   </p>
                 ) : clientDetailsQuery.data ? (
-                  <>
-                    <div className="grid grid-cols-[8rem_minmax(0,1fr)] items-center gap-x-3 rounded-[4px] p-2 sm:grid-cols-[10rem_minmax(0,1fr)]">
-                      <p>Credencial</p>
-                      <small className="min-w-0 break-words">
+                  <div className="grid justify-start gap-2 text-muted-foreground">
+                    <div className="flex items-center gap-2">
+                      <span className="flex gap-1 items-center">
+                        <HashIcon size={16} />
+                        credencial
+                      </span>
+                      <small>
                         {truncateText(clientDetailsQuery.data.client.Id)}
                       </small>
                     </div>
-                    {clientDetailsQuery.data.client.cellphone && (
-                      <div className="grid grid-cols-[8rem_minmax(0,1fr)] items-center gap-x-3 rounded-[4px] p-2 sm:grid-cols-[10rem_minmax(0,1fr)]">
-                        <p>Telefone</p>
-                        <small className="min-w-0 break-words">
-                          {clientDetailsQuery.data.client.cellphone}
-                        </small>
+                    <div className="flex p-2 items-center justify-between shadow-lg rounded-[4px]">
+                      <div>
+                        <div className="flex items-center gap-2">
+                          <small className="flex items-center gap-2">
+                            <span className="flex items-center gap-1">
+                              <BookmarkIcon
+                                color={
+                                  clientDetailsQuery.data.group.color ??
+                                  undefined
+                                }
+                                fill={
+                                  clientDetailsQuery.data.group.color ??
+                                  undefined
+                                }
+                                size={16}
+                              />
+                              {clientDetailsQuery.data.group.type}
+                            </span>
+                            <GripIcon size={15} />
+                            {truncateText(clientDetailsQuery.data.group.Id)}
+                          </small>
+                        </div>
+                        <div className="flex items-center gap-2">
+                          <small className="flex items-center gap-2">
+                            <span className="flex items-center gap-1">
+                              <SquareIcon
+                                color={
+                                  clientDetailsQuery.data.stage.color ??
+                                  undefined
+                                }
+                                fill={
+                                  clientDetailsQuery.data.stage.color ??
+                                  undefined
+                                }
+                                size={16}
+                              />
+                              {clientDetailsQuery.data.stage.name}
+                            </span>
+                            <GripIcon size={15} />
+                            {truncateText(clientDetailsQuery.data.stage.Id)}
+                          </small>
+                        </div>
                       </div>
-                    )}
-                    <div className="grid grid-cols-[8rem_minmax(0,1fr)] items-center gap-x-3 rounded-[4px] p-2 sm:grid-cols-[10rem_minmax(0,1fr)]">
-                      <p>Criado em</p>
-                      <small className="min-w-0 break-words">
-                        {clientDetailsQuery.data.client.dateOfCreation.toLocaleString(
-                          "pt-BR",
-                        )}
-                      </small>
+                      <Button
+                        variant={"outline"}
+                        className="flex gap-2 h-5 text-muted-foreground cursor-pointer hover:opacity-60"
+                        onClick={() => {
+                          const details = clientDetailsQuery.data;
+                          if (!details) return;
+
+                          handleSetClientInspectionTarget({
+                            groupId: details.group.Id,
+                            stageId: details.stage.Id,
+                            stageName: details.stage.name,
+                            stageColor: details.stage.color ?? "",
+                            clientId: details.client.Id,
+                            clientName: details.client.name,
+                          });
+                          setSelectedResult(null);
+                        }}
+                      >
+                        Inspecionar
+                        <ScanSearchIcon />
+                      </Button>
                     </div>
-                    <div className="grid grid-cols-[8rem_minmax(0,1fr)] items-center gap-x-3 rounded-[4px] p-2 sm:grid-cols-[10rem_minmax(0,1fr)]">
-                      <p className="flex items-center gap-2">Grupo</p>
-                      <small className="flex gap-2 min-w-0 break-words">
-                        <BookmarkIcon
-                          fill={clientDetailsQuery.data.group.color ?? "none"}
-                          color={
-                            clientDetailsQuery.data.group.color ?? undefined
-                          }
-                          size={20}
-                        />
-                        {clientDetailsQuery.data.group.type}
-                      </small>
-                    </div>
-                    <div className="grid grid-cols-[8rem_minmax(0,1fr)] items-center gap-x-3 rounded-[4px] p-2 sm:grid-cols-[10rem_minmax(0,1fr)]">
-                      <p className="flex items-center gap-2">Etapa</p>
-                      <small className="flex gap-2 min-w-0 break-words">
-                        <SquareIcon
-                          fill={clientDetailsQuery.data.stage.color ?? "none"}
-                          color={
-                            clientDetailsQuery.data.stage.color ?? undefined
-                          }
-                          size={20}
-                        />
-                        {clientDetailsQuery.data.stage.name}
-                      </small>
-                    </div>
-                    <div className="grid gap-2">
-                      {clientDetailsQuery.data.answers.length ? (
-                        clientDetailsQuery.data.answers.map((answer) => (
-                          <div
-                            key={answer.Id}
-                            className="grid gap-1 rounded-[4px] p-2"
-                          >
-                            <div className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-2">
-                              <p>{answer.option || "Resposta"}</p>
-                              <small>
-                                <Badge className="bg-slate-100 text-slate-950">
-                                  {answer.type}
-                                </Badge>
-                              </small>
+
+                    <>
+                      <main className="grid grid-cols-2 w-full justify-start gap-2 max-h-[50vh] overflow-auto">
+                        {clientDetailsQuery.data.answers.map((item) => (
+                          <span className="flex gap-2 items-center  cursor-pointer hover:opacity-60">
+                            <div className="flex gap-1 items-center p-2 shadow-sm rounded-[4px]">
+                              <p>
+                                {item.option.length > 8
+                                  ? `${item.option.slice(0, 4)}...`
+                                  : item.option}
+                              </p>
+                              <Badge className=" bg-sky-500 text-white font-bold">
+                                {item.type}
+                              </Badge>
                             </div>
-                            <small>{answer.content || "Sem conteúdo"}</small>
-                            <small>
-                              {answer.dateOfCreation.toLocaleString("pt-BR")}
-                            </small>
-                          </div>
-                        ))
-                      ) : (
-                        <p
-                          role="status"
-                          className="p-2 text-sm text-muted-foreground"
-                        >
-                          Este cliente ainda não possui respostas.
-                        </p>
-                      )}
-                    </div>
-                  </>
+                            <div className="cursor-pointer hover:opacity-60 text-muted-foreground">
+                              {(() => {
+                                const content =
+                                  item.type === "date" || item.type === "time"
+                                    ? formatDate(
+                                        item.content,
+                                        item.type,
+                                      )
+                                    : item.content;
+                                return content.length > 6
+                                  ? `${content.slice(0, 6)}...`
+                                  : content;
+                              })()}
+                            </div>
+                          </span>
+                        ))}
+                      </main>
+                    </>
+                  </div>
                 ) : null}
               </div>
             </>

@@ -8,7 +8,7 @@ import {
   PlusIcon,
   XIcon,
 } from "lucide-react";
-import { useContext, useState } from "react";
+import { useContext, useEffect, useState } from "react";
 import { useForm } from "react-hook-form";
 import z from "zod";
 import { Sheet, SheetContent } from "../ui/sheet";
@@ -51,6 +51,8 @@ export default function Group() {
     handleSetClientCredential,
     handleSetFindClientState,
     handleSetFindClientCredential,
+    clientInspectionTarget,
+    handleSetClientInspectionTarget,
   } = useContext(AppContext);
 
   const [editingGroupId, setEditingGroupId] = useState<string | null>(null);
@@ -58,6 +60,25 @@ export default function Group() {
   const [openGroupId, setOpenGroupId] = useState<string | null>(null);
 
   const queryClient = useQueryClient();
+
+  useEffect(() => {
+    if (!clientInspectionTarget) return;
+
+    setOpenGroupId(clientInspectionTarget.groupId);
+    handleSetSelectedGroupId(clientInspectionTarget.groupId);
+    handleSetSelectedStage({
+      Id: clientInspectionTarget.stageId,
+      name: clientInspectionTarget.stageName,
+      color: clientInspectionTarget.stageColor,
+    });
+    handleSetClientCredential({
+      Id: clientInspectionTarget.clientId,
+      name: clientInspectionTarget.clientName,
+    });
+    handleSetFindClientState(false);
+    handleSetFindClientCredential(null);
+    handleSetClientInspectionTarget(null);
+  }, [clientInspectionTarget]);
 
   const editGroupMutation = useMutation({
     mutationFn: handleEditGroup,

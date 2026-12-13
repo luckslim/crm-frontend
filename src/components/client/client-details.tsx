@@ -7,6 +7,8 @@ import {
   ArrowRightLeft,
   BookmarkIcon,
   CheckIcon,
+  LoaderCircle,
+  SendHorizontalIcon,
   SquareIcon,
   SquarePen,
   Trash2Icon,
@@ -20,6 +22,7 @@ import { Axios } from "@/utils/axios";
 import { AppContext, type ClientProps } from "@/utils/app-context";
 import { NotificationFail, NotificationSuccess } from "@/utils/notification";
 import { truncateText } from "@/utils/text-small";
+import { formatDate } from "@/utils/format-date";
 import { DeleteConfirmationDialog } from "../ui/delete-confirmation-dialog";
 
 const answersSchema = z.array(
@@ -46,6 +49,14 @@ const messageResponseSchema = z.object({
   message: z.string(),
 });
 
+const optionsSchema = z.array(
+  z.object({
+    Id: z.string().min(1),
+    option: z.string().min(1),
+    type: z.string().min(1),
+  }),
+);
+
 const groupsSchema = z.array(
   z.object({
     Id: z.string().min(1),
@@ -68,6 +79,7 @@ const migrationFormSchema = z.object({
 });
 
 type Answers = z.infer<typeof answersSchema>;
+type Options = z.infer<typeof optionsSchema>;
 type AnswerEdit = z.infer<typeof answerEditSchema>;
 type AnswerEditRequest = AnswerEdit & { answerId: string };
 type Group = z.infer<typeof groupsSchema>[number];
@@ -88,6 +100,10 @@ function getInputType(type: string) {
 export default function ClientDetails({ Id, name }: ClientProps) {
   const { handleSetClientCredential } = useContext(AppContext);
   const [editingAnswerId, setEditingAnswerId] = useState<string | null>(null);
+  const [answerContents, setAnswerContents] = useState<Record<string, string>>(
+    {},
+  );
+  const [loadingOptionId, setLoadingOptionId] = useState<string | null>(null);
   const [isMigrationActive, setIsMigrationActive] = useState(false);
   const queryClient = useQueryClient();
   const answerQueryKey = ["answers", Id];
@@ -219,11 +235,7 @@ export default function ClientDetails({ Id, name }: ClientProps) {
     defaultValues: { content: "" },
   });
 
-  const {
-    data: answers,
-    error: answersError,
-    isPending: isAnswersPending,
-  } = useQuery({
+  const { data: answers, isPending: isAnswersPending } = useQuery({
     queryKey: answerQueryKey,
     queryFn: handleGetAnswers,
     enabled: Boolean(Id),
@@ -279,10 +291,96 @@ export default function ClientDetails({ Id, name }: ClientProps) {
 
       return answersSchema.parse(response.data);
     } catch (error) {
-      NotificationFail("Falha ao carregar respostas", getErrorMessage(error));
+      console.log(getErrorMessage(error));
       throw error;
     }
   }
+
+  const optionsQuery = useQuery({
+    queryKey: ["options"],
+    enabled: Boolean(Id),
+    retry: false,
+    queryFn: async (): Promise<Options> => {
+      const accessToken = Cookies.get("token");
+      if (!accessToken) {
+        throw new Error("Sua sessão expirou. Entre novamente.");
+      }
+
+      const response = await Axios.get("/admin/options", {
+        headers: { Authorization: `Bearer ${accessToken}` },
+      });
+
+      return optionsSchema.parse(response.data);
+    },
+  });
+
+  const remainingOptions = optionsQuery.data?.filter(
+    (option) => !answers?.some((answer) => answer.option === option.option),
+  );
+
+  const createAnswerMutation = useMutation({
+    onMutate: (option: Options[number]) => {
+      setLoadingOptionId(option.Id);
+    },
+    mutationFn: async (option: Options[number]) => {
+      const content = answerContents[option.Id]?.trim();
+      if (!content) {
+        throw new Error("Informe um valor.");
+      }
+
+      const accessToken = Cookies.get("token");
+      if (!accessToken) {
+        throw new Error("Sua sessão expirou. Entre novamente.");
+      }
+
+      const config = {
+        headers: { Authorization: `Bearer ${accessToken}` },
+      };
+      const recordResponse = await Axios.get(
+        `/admin/records/by-client/${encodeURIComponent(Id)}`,
+        config,
+      );
+      const recordId = recordResponseSchema.parse(recordResponse.data).record
+        .Id;
+
+      const response = await Axios.post(
+        "/admin/answers",
+        {
+          recordId,
+          option: option.option,
+          type: option.type,
+          content,
+        },
+        config,
+      );
+
+      return response.data;
+    },
+    onSettled: () => {
+      setLoadingOptionId(null);
+    },
+    onSuccess: async (_response, option) => {
+      NotificationSuccess("Resposta criada!");
+      setAnswerContents((current) => ({
+        ...current,
+        [option.Id]: "",
+      }));
+      await queryClient.refetchQueries({
+        queryKey: answerQueryKey,
+        exact: true,
+      });
+    },
+    onError: (error) => {
+      NotificationFail(
+        "Falha ao criar resposta",
+        axios.isAxiosError(error)
+          ? String(error.response?.data?.message || error.message)
+          : error instanceof Error
+            ? error.message
+            : "Não foi possível concluir a operação.",
+      );
+    },
+  });
 
   async function handleEditAnswer({ answerId, content }: AnswerEditRequest) {
     try {
@@ -370,7 +468,9 @@ export default function ClientDetails({ Id, name }: ClientProps) {
             <div className="flex h-6 w-6 items-center justify-center rounded-md bg-muted">
               <UserRound size={16} className="text-muted-foreground" />
             </div>
-            <p className="text-accent-foreground">{truncateText(name)}</p>
+            <p className="text-accent-foreground">
+              {name.length > 6 ? name.slice(0, 6) : name}
+            </p>
             <small className="text-muted-foreground">
               {truncateText(Id)?.slice(0, 4)}
             </small>
@@ -562,112 +662,169 @@ export default function ClientDetails({ Id, name }: ClientProps) {
             <p role="status" className="text-sm text-muted-foreground">
               Carregando respostas...
             </p>
-          ) : answersError ? (
-            <p role="alert" className="text-sm text-destructive">
-              Não foi possível carregar as respostas:{" "}
-              {getErrorMessage(answersError)}
-            </p>
-          ) : answers?.length ? (
-            answers.map((answer) => {
-              const isEditing = editingAnswerId === answer.Id;
-              const inputType = getInputType(answer.type);
+          ) : (
+            <>
+              {answers?.map((answer) => {
+                const isEditing = editingAnswerId === answer.Id;
+                const inputType = getInputType(answer.type);
 
-              return (
-                <div
-                  key={answer.Id}
-                  className="flex items-start gap-2 border-b border-b-slate-200 pb-3"
-                >
-                  <div className="grid w-full gap-2 text-muted-foreground">
-                    <small>{answer.option}</small>
-                    {isEditing ? (
-                      <form
-                        onSubmit={handleSubmit((data) =>
-                          editAnswerMutation.mutate({
-                            answerId: answer.Id,
-                            content: data.content,
-                          }),
-                        )}
-                        className="grid gap-2"
-                      >
-                        {answer.type === "textarea" ? (
-                          <textarea
-                            {...register("content")}
-                            aria-label={`Editar ${answer.option}`}
-                            placeholder="Alterações"
-                            disabled={editAnswerMutation.isPending}
-                            className="w-full rounded-[4px] border-b border-b-slate-300 p-2 outline-hidden"
-                          />
-                        ) : (
-                          <input
-                            {...register("content")}
-                            aria-label={`Editar ${answer.option}`}
-                            placeholder="Alterações"
-                            type={inputType}
-                            disabled={editAnswerMutation.isPending}
-                            className="w-full rounded-[4px] border-b border-b-slate-300 p-2 outline-hidden"
-                          />
-                        )}
-                        {errors.content?.message && (
-                          <small role="alert" className="text-destructive">
-                            {errors.content.message}
-                          </small>
-                        )}
-                        <div className="flex gap-2">
-                          <button
-                            type="button"
-                            onClick={handleCancelEdit}
-                            aria-label={`Cancelar edição de ${answer.option}`}
-                            disabled={editAnswerMutation.isPending}
-                            className="cursor-pointer p-2 text-muted-foreground shadow-md hover:opacity-60 disabled:opacity-50"
-                          >
-                            <XIcon size={20} />
-                          </button>
-                          <button
-                            type="submit"
-                            aria-label={`Salvar ${answer.option}`}
-                            disabled={editAnswerMutation.isPending}
-                            className="cursor-pointer p-2 text-muted-foreground shadow-md hover:opacity-60 disabled:opacity-50"
-                          >
-                            <CheckIcon size={20} />
-                          </button>
-                        </div>
-                      </form>
-                    ) : (
-                      <p className="whitespace-pre-wrap break-words">
-                        {answer.content || "—"}
-                      </p>
+                return (
+                  <div
+                    key={answer.Id}
+                    className={`flex items-start gap-2 border-b border-b-slate-200 pb-3 ${
+                      answer.type === "text"
+                        ? "bg-slate-100 shadow-md p-2 rounded-md text-accent-foreground" 
+                      : answer.type === "textarea"
+                        ? "bg-amber-200 shadow-md p-2 rounded-md text-accent-foreground"
+                        : answer.type === "date"
+                          ? "bg-sky-200 shadow-md p-2 rounded-md text-accent-foreground"
+                          : answer.type === "time"
+                            ? "bg-green-200 shadow-md p-2 rounded-md text-accent-foreground"
+                            : "bg-transparent"
+                    }`}
+                  >
+                    <div className="grid w-full gap-2 text-muted-foreground">
+                      <small>{answer.option}</small>
+                      {isEditing ? (
+                        <form
+                          onSubmit={handleSubmit((data) =>
+                            editAnswerMutation.mutate({
+                              answerId: answer.Id,
+                              content: data.content,
+                            }),
+                          )}
+                          className="grid gap-2"
+                        >
+                          {answer.type === "textarea" ? (
+                            <textarea
+                              {...register("content")}
+                              aria-label={`Editar ${answer.option}`}
+                              placeholder="Alterações"
+                              disabled={editAnswerMutation.isPending}
+                              className="w-full max-w-full resize-y rounded-[4px] border-b border-b-slate-300 p-2 outline-hidden"
+                            />
+                          ) : (
+                            <input
+                              {...register("content")}
+                              aria-label={`Editar ${answer.option}`}
+                              placeholder="Alterações"
+                              type={inputType}
+                              disabled={editAnswerMutation.isPending}
+                              className="w-full max-w-full rounded-[4px] border-b border-b-slate-300 p-2 outline-hidden"
+                            />
+                          )}
+                          {errors.content?.message && (
+                            <small role="alert" className="text-destructive">
+                              {errors.content.message}
+                            </small>
+                          )}
+                          <div className="flex gap-2">
+                            <button
+                              type="button"
+                              onClick={handleCancelEdit}
+                              aria-label={`Cancelar edição de ${answer.option}`}
+                              disabled={editAnswerMutation.isPending}
+                              className="cursor-pointer p-2 text-muted-foreground shadow-md hover:opacity-60 disabled:opacity-50"
+                            >
+                              <XIcon size={20} />
+                            </button>
+                            <button
+                              type="submit"
+                              aria-label={`Salvar ${answer.option}`}
+                              disabled={editAnswerMutation.isPending}
+                              className="cursor-pointer p-2 text-muted-foreground shadow-md hover:opacity-60 disabled:opacity-50"
+                            >
+                              <CheckIcon size={20} />
+                            </button>
+                          </div>
+                        </form>
+                      ) : (
+                        <p className="whitespace-pre-wrap break-all">
+                            {answer.type === "date" || answer.type === "time"
+                              ? formatDate(answer.content, answer.type) || "—"
+                              : answer.content || "—"}
+                        </p>
+                      )}
+                    </div>
+                    {!isEditing && (
+                      <div className="flex-col shrink-0 gap-2">
+                        <button
+                          type="button"
+                          onClick={() =>
+                            startEditing(answer.Id, answer.content)
+                          }
+                          aria-label={`Editar ${answer.option}`}
+                          className="cursor-pointer p-2 text-muted-foreground shadow-md hover:opacity-60"
+                        >
+                          <SquarePen size={20} />
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => deleteAnswerMutation.mutate(answer.Id)}
+                          aria-label={`Excluir resposta ${answer.option}`}
+                          disabled={deleteAnswerMutation.isPending}
+                          className="cursor-pointer p-2 text-muted-foreground shadow-md hover:opacity-60 disabled:opacity-50"
+                        >
+                          <Trash2Icon size={20} />
+                        </button>
+                      </div>
                     )}
                   </div>
-                  {!isEditing && (
-                    <div className="flex-col shrink-0 gap-2">
+                );
+              })}
+              {remainingOptions?.length ? (
+                <div className="grid gap-2 p-2 max-h-[80vh] overflow-auto">
+                  {remainingOptions.map((option) => (
+                    <div
+                      key={option.Id}
+                      className="flex items-start shadow-md p-2 rounded-[4px] "
+                    >
+                      <div className="w-full">
+                        <small className="text-muted-foreground">
+                          {option.option}
+                        </small>
+                        {option.type === "textarea" ? (
+                          <textarea
+                            value={answerContents[option.Id] ?? ""}
+                            onChange={(event) =>
+                              setAnswerContents((current) => ({
+                                ...current,
+                                [option.Id]: event.target.value,
+                              }))
+                            }
+                            className="w-full text-muted-foreground outline-none border-b-2 border-slate-400"
+                          ></textarea>
+                        ) : (
+                          <input
+                            type={option.type}
+                            value={answerContents[option.Id] ?? ""}
+                            onChange={(event) =>
+                              setAnswerContents((current) => ({
+                                ...current,
+                                [option.Id]: event.target.value,
+                              }))
+                            }
+                            className="w-full text-muted-foreground outline-none border-b-2 border-slate-400"
+                          />
+                        )}
+                      </div>
                       <button
                         type="button"
-                        onClick={() => startEditing(answer.Id, answer.content)}
-                        aria-label={`Editar ${answer.option}`}
-                        className="cursor-pointer p-2 text-muted-foreground shadow-md hover:opacity-60"
+                        onClick={() => createAnswerMutation.mutate(option)}
+                        disabled={loadingOptionId === option.Id}
+                        className="cursor-pointer rounded-[4px] p-2 houver:opacity-60 shadow-sm text-muted-foreground"
                       >
-                        <SquarePen size={20} />
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => deleteAnswerMutation.mutate(answer.Id)}
-                        aria-label={`Excluir resposta ${answer.option}`}
-                        disabled={deleteAnswerMutation.isPending}
-                        className="cursor-pointer p-2 text-muted-foreground shadow-md hover:opacity-60 disabled:opacity-50"
-                      >
-                        <Trash2Icon size={20} />
+                        {loadingOptionId === option.Id ? (
+                          <LoaderCircle size={20} className="animate-spin" />
+                        ) : (
+                          <SendHorizontalIcon size={20} />
+                        )}
                       </button>
                     </div>
-                  )}
+                  ))}
                 </div>
-              );
-            })
-          ) : (
-            answers && (
-              <p role="status" className="text-sm text-muted-foreground">
-                Este registro ainda não possui respostas.
-              </p>
-            )
+              ) : null}
+            </>
           )}
         </div>
       </main>
