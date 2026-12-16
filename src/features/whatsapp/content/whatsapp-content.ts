@@ -98,11 +98,7 @@ async function insertAndSendMessage(
     };
   }
 
-  await new Promise<void>((resolve) => window.setTimeout(resolve, 0));
-
-  const sendButton = chatRoot.querySelector<HTMLElement>(
-    contactSelectors.sendMessageButton,
-  );
+  const sendButton = await waitForSendButton(chatRoot);
   if (!sendButton) {
     return {
       success: false,
@@ -112,4 +108,33 @@ async function insertAndSendMessage(
 
   (sendButton.closest("button") ?? sendButton).click();
   return { success: true };
+}
+
+function waitForSendButton(chatRoot: HTMLElement): Promise<HTMLElement | null> {
+  return new Promise((resolve) => {
+    let timeoutId = 0;
+    const observer = new MutationObserver(checkForSendButton);
+
+    function finish(button: HTMLElement | null) {
+      observer.disconnect();
+      window.clearTimeout(timeoutId);
+      resolve(button);
+    }
+
+    function checkForSendButton() {
+      const button = chatRoot.querySelector<HTMLElement>(
+        contactSelectors.sendMessageButton,
+      );
+      if (button) finish(button);
+    }
+
+    timeoutId = window.setTimeout(() => finish(null), 1500);
+    observer.observe(chatRoot, {
+      attributes: true,
+      childList: true,
+      characterData: true,
+      subtree: true,
+    });
+    checkForSendButton();
+  });
 }

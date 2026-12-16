@@ -54,8 +54,8 @@ export default defineConfig(({ mode }) => {
             {
               name: 'firefox-extension-manifest',
               apply: 'build' as const,
-              async writeBundle(outputOptions: { dir?: string }) {
-                const outputDir = outputOptions.dir ?? resolve(projectRoot, 'dist-firefox')
+              async closeBundle() {
+                const outputDir = resolve(projectRoot, 'dist-firefox')
                 await copyFile(
                   resolve(projectRoot, 'extension/manifest.firefox.json'),
                   resolve(outputDir, 'manifest.json'),

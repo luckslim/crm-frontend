@@ -56,10 +56,26 @@ export async function sendMessageToWhatsApp(message: string): Promise<void> {
     throw new Error("Abra o WhatsApp Web e selecione uma conversa.");
   }
 
-  const response = await chrome.tabs.sendMessage(whatsappTab.id, {
-    type: "WHATSAPP_SEND_MESSAGE",
-    message,
-  });
+  let response: unknown;
+  try {
+    response = await chrome.tabs.sendMessage(whatsappTab.id, {
+      type: "WHATSAPP_SEND_MESSAGE",
+      message,
+    });
+  } catch (error) {
+    if (
+      error instanceof Error &&
+      /could not establish connection|receiving end does not exist/i.test(
+        error.message,
+      )
+    ) {
+      throw new Error(
+        "A extensão não está conectada à aba do WhatsApp Web. Recarregue essa aba e tente novamente.",
+        { cause: error },
+      );
+    }
+    throw error;
+  }
 
   if (!isSendMessageResponse(response)) {
     throw new Error("Não foi possível comunicar com o WhatsApp Web.");
