@@ -24,6 +24,7 @@ import { NotificationFail, NotificationSuccess } from "@/utils/notification";
 import { truncateText } from "@/utils/text-small";
 import { formatDate } from "@/utils/format-date";
 import { DeleteConfirmationDialog } from "../ui/delete-confirmation-dialog";
+import Schedule from "./shedule";
 
 const answersSchema = z.array(
   z.object({
@@ -491,341 +492,354 @@ export default function ClientDetails({ Id, name }: ClientProps) {
             </DeleteConfirmationDialog>
           </div>
         </div>
-        <div className="flex flex-col gap-4 p-2">
-          <button
-            type="button"
-            onClick={() => {
-              if (!isMigrationActive) {
-                setIsMigrationActive(true);
-                return;
-              }
-              void handleMigrationSubmit((data) =>
-                migrateRecordMutation.mutate(data),
-              )();
-            }}
-            disabled={migrateRecordMutation.isPending}
-            className="flex w-fit cursor-pointer items-center gap-2 rounded-[4px] px-4 py-2 text-muted-foreground shadow-md hover:opacity-60 disabled:cursor-not-allowed disabled:opacity-50"
-          >
-            {selectedMigrationGroup && selectedMigrationStage
-              ? migrateRecordMutation.isPending
-                ? "Migrando..."
-                : "Confirmar migração"
-              : "Migrar Contato"}
-            <ArrowRightLeft size={16} />
-          </button>
-          {isMigrationActive && (
-            <div className="grid gap-3">
-              {selectedMigrationGroup ? (
-                <div className="flex w-fit items-center gap-2 rounded-[4px] p-2 shadow-md">
-                  <BookmarkIcon
-                    fill={selectedMigrationGroup.color}
-                    color={selectedMigrationGroup.color}
-                    size={20}
-                  />
-                  <span>{selectedMigrationGroup.type}</span>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setMigrationValue("groupId", "", {
-                        shouldValidate: true,
-                      });
-                      setMigrationValue("stageId", "", {
-                        shouldValidate: true,
-                      });
-                    }}
-                    aria-label="Limpar grupo selecionado"
-                    className="cursor-pointer text-muted-foreground hover:opacity-60"
-                  >
-                    <XIcon size={16} />
-                  </button>
-                </div>
-              ) : areMigrationGroupsPending ? (
-                <p role="status" className="text-sm text-muted-foreground">
-                  Carregando grupos...
-                </p>
-              ) : migrationGroupsError ? (
-                <p role="alert" className="text-sm text-destructive">
-                  Não foi possível carregar os grupos:{" "}
-                  {getErrorMessage(migrationGroupsError)}
-                </p>
-              ) : migrationGroups?.length ? (
-                <div className="flex w-full min-w-0">
-                  <div className="flex w-full max-w-[350px] gap-2 overflow-x-auto whitespace-nowrap pb-3">
-                    {migrationGroups.map((group) => (
+        <div className="max-h-[90vh] overflow-auto">
+          <div className="grid items-start grid-cols-1 gap-2  p-2">
+            <Schedule Id={Id} />
+            <div className="grid gap-2 text-lg justify-start">
+              <button
+                type="button"
+                onClick={() => {
+                  if (!isMigrationActive) {
+                    setIsMigrationActive(true);
+                    return;
+                  }
+                  void handleMigrationSubmit((data) =>
+                    migrateRecordMutation.mutate(data),
+                  )();
+                }}
+                disabled={migrateRecordMutation.isPending}
+                className="flex w-fit cursor-pointer items-center gap-2 rounded-[4px] px-4 py-2 text-muted-foreground shadow-md hover:opacity-60 disabled:cursor-not-allowed disabled:opacity-50"
+              >
+                {selectedMigrationGroup && selectedMigrationStage
+                  ? migrateRecordMutation.isPending
+                    ? "Migrando..."
+                    : "Confirmar"
+                  : "Migrar"}
+                <ArrowRightLeft size={16} />
+              </button>
+              {isMigrationActive && (
+                <div className="grid gap-3">
+                  {selectedMigrationGroup ? (
+                    <div className="flex w-fit items-center gap-2 rounded-[4px] p-2 shadow-md">
+                      <BookmarkIcon
+                        fill={selectedMigrationGroup.color}
+                        color={selectedMigrationGroup.color}
+                        size={20}
+                      />
+                      <span>{selectedMigrationGroup.type}</span>
                       <button
-                        key={group.Id}
                         type="button"
                         onClick={() => {
-                          setMigrationValue("groupId", group.Id, {
+                          setMigrationValue("groupId", "", {
                             shouldValidate: true,
                           });
                           setMigrationValue("stageId", "", {
                             shouldValidate: true,
                           });
                         }}
-                        className="flex shrink-0 cursor-pointer items-center gap-2 px-4 py-2 shadow-md hover:opacity-60"
+                        aria-label="Limpar grupo selecionado"
+                        className="cursor-pointer text-muted-foreground hover:opacity-60"
                       >
-                        <BookmarkIcon
-                          fill={group.color}
-                          color={group.color}
-                          size={20}
-                        />
-                        <span>{group.type}</span>
+                        <XIcon size={16} />
                       </button>
-                    ))}
-                  </div>
-                </div>
-              ) : (
-                <p role="status" className="text-sm text-muted-foreground">
-                  Não há grupos disponíveis para migrar este contato.
-                </p>
-              )}
-
-              {selectedMigrationGroup &&
-                (selectedMigrationStage ? (
-                  <div className="flex w-fit items-center gap-2 rounded-[4px] p-2 shadow-md">
-                    <SquareIcon
-                      fill={selectedMigrationStage.color}
-                      color={selectedMigrationStage.color}
-                      size={20}
-                    />
-                    <span>{selectedMigrationStage.name}</span>
-                    <button
-                      type="button"
-                      onClick={() =>
-                        setMigrationValue("stageId", "", {
-                          shouldValidate: true,
-                        })
-                      }
-                      aria-label="Limpar etapa selecionada"
-                      className="cursor-pointer text-muted-foreground hover:opacity-60"
-                    >
-                      <XIcon size={16} />
-                    </button>
-                  </div>
-                ) : areMigrationStagesPending ? (
-                  <p role="status" className="text-sm text-muted-foreground">
-                    Carregando etapas...
-                  </p>
-                ) : migrationStagesError ? (
-                  <p role="alert" className="text-sm text-destructive">
-                    Não foi possível carregar as etapas:{" "}
-                    {getErrorMessage(migrationStagesError)}
-                  </p>
-                ) : migrationStages?.length ? (
-                  <div className="grid max-w-[350px] gap-2">
-                    {migrationStages.map((stage) => (
-                      <button
-                        key={stage.Id}
-                        type="button"
-                        onClick={() =>
-                          setMigrationValue("stageId", stage.Id, {
-                            shouldValidate: true,
-                          })
-                        }
-                        className="flex cursor-pointer items-center gap-2 p-2 text-left shadow-md hover:opacity-60"
-                      >
-                        <SquareIcon
-                          fill={stage.color}
-                          color={stage.color}
-                          size={20}
-                        />
-                        <span>{stage.name}</span>
-                      </button>
-                    ))}
-                  </div>
-                ) : (
-                  <p role="status" className="text-sm text-muted-foreground">
-                    Não há etapas disponíveis neste grupo.
-                  </p>
-                ))}
-
-              {migrationErrors.groupId?.message && (
-                <p role="alert" className="text-sm text-destructive">
-                  {migrationErrors.groupId.message}
-                </p>
-              )}
-              {migrationErrors.stageId?.message && (
-                <p role="alert" className="text-sm text-destructive">
-                  {migrationErrors.stageId.message}
-                </p>
-              )}
-            </div>
-          )}
-        </div>
-        <div className="grid max-h-[70vh] gap-4 overflow-y-auto p-4">
-          {!Id ? (
-            <p role="alert" className="text-sm text-destructive">
-              Não foi possível carregar as respostas sem o ID do registro.
-            </p>
-          ) : isAnswersPending ? (
-            <p role="status" className="text-sm text-muted-foreground">
-              Carregando respostas...
-            </p>
-          ) : (
-            <>
-              {answers?.map((answer) => {
-                const isEditing = editingAnswerId === answer.Id;
-                const inputType = getInputType(answer.type);
-
-                return (
-                  <div
-                    key={answer.Id}
-                    className={`flex items-start gap-2 border-b border-b-slate-200 pb-3 ${
-                      answer.type === "text"
-                        ? "bg-slate-100 shadow-md p-2 rounded-md text-accent-foreground" 
-                      : answer.type === "textarea"
-                        ? "bg-amber-200 shadow-md p-2 rounded-md text-accent-foreground"
-                        : answer.type === "date"
-                          ? "bg-sky-200 shadow-md p-2 rounded-md text-accent-foreground"
-                          : answer.type === "time"
-                            ? "bg-green-200 shadow-md p-2 rounded-md text-accent-foreground"
-                            : "bg-transparent"
-                    }`}
-                  >
-                    <div className="grid w-full gap-2 text-muted-foreground">
-                      <small>{answer.option}</small>
-                      {isEditing ? (
-                        <form
-                          onSubmit={handleSubmit((data) =>
-                            editAnswerMutation.mutate({
-                              answerId: answer.Id,
-                              content: data.content,
-                            }),
-                          )}
-                          className="grid gap-2"
-                        >
-                          {answer.type === "textarea" ? (
-                            <textarea
-                              {...register("content")}
-                              aria-label={`Editar ${answer.option}`}
-                              placeholder="Alterações"
-                              disabled={editAnswerMutation.isPending}
-                              className="w-full max-w-full resize-y rounded-[4px] border-b border-b-slate-300 p-2 outline-hidden"
-                            />
-                          ) : (
-                            <input
-                              {...register("content")}
-                              aria-label={`Editar ${answer.option}`}
-                              placeholder="Alterações"
-                              type={inputType}
-                              disabled={editAnswerMutation.isPending}
-                              className="w-full max-w-full rounded-[4px] border-b border-b-slate-300 p-2 outline-hidden"
-                            />
-                          )}
-                          {errors.content?.message && (
-                            <small role="alert" className="text-destructive">
-                              {errors.content.message}
-                            </small>
-                          )}
-                          <div className="flex gap-2">
-                            <button
-                              type="button"
-                              onClick={handleCancelEdit}
-                              aria-label={`Cancelar edição de ${answer.option}`}
-                              disabled={editAnswerMutation.isPending}
-                              className="cursor-pointer p-2 text-muted-foreground shadow-md hover:opacity-60 disabled:opacity-50"
-                            >
-                              <XIcon size={20} />
-                            </button>
-                            <button
-                              type="submit"
-                              aria-label={`Salvar ${answer.option}`}
-                              disabled={editAnswerMutation.isPending}
-                              className="cursor-pointer p-2 text-muted-foreground shadow-md hover:opacity-60 disabled:opacity-50"
-                            >
-                              <CheckIcon size={20} />
-                            </button>
-                          </div>
-                        </form>
-                      ) : (
-                        <p className="whitespace-pre-wrap break-all">
-                            {answer.type === "date" || answer.type === "time"
-                              ? formatDate(answer.content, answer.type) || "—"
-                              : answer.content || "—"}
-                        </p>
-                      )}
                     </div>
-                    {!isEditing && (
-                      <div className="flex-col shrink-0 gap-2">
+                  ) : areMigrationGroupsPending ? (
+                    <p role="status" className="text-sm text-muted-foreground">
+                      Carregando grupos...
+                    </p>
+                  ) : migrationGroupsError ? (
+                    <p role="alert" className="text-sm text-destructive">
+                      Não foi possível carregar os grupos:{" "}
+                      {getErrorMessage(migrationGroupsError)}
+                    </p>
+                  ) : migrationGroups?.length ? (
+                    <div className="flex w-full min-w-0">
+                      <div className="flex w-full max-w-[350px] gap-2 overflow-x-auto whitespace-nowrap pb-3">
+                        {migrationGroups.map((group) => (
+                          <button
+                            key={group.Id}
+                            type="button"
+                            onClick={() => {
+                              setMigrationValue("groupId", group.Id, {
+                                shouldValidate: true,
+                              });
+                              setMigrationValue("stageId", "", {
+                                shouldValidate: true,
+                              });
+                            }}
+                            className="flex shrink-0 cursor-pointer items-center gap-2 px-4 py-2 shadow-md hover:opacity-60"
+                          >
+                            <BookmarkIcon
+                              fill={group.color}
+                              color={group.color}
+                              size={20}
+                            />
+                            <span>{group.type}</span>
+                          </button>
+                        ))}
+                      </div>
+                    </div>
+                  ) : (
+                    <p role="status" className="text-sm text-muted-foreground">
+                      Não há grupos disponíveis para migrar este contato.
+                    </p>
+                  )}
+
+                  {selectedMigrationGroup &&
+                    (selectedMigrationStage ? (
+                      <div className="flex w-fit items-center gap-2 rounded-[4px] p-2 shadow-md">
+                        <SquareIcon
+                          fill={selectedMigrationStage.color}
+                          color={selectedMigrationStage.color}
+                          size={20}
+                        />
+                        <span>{selectedMigrationStage.name}</span>
                         <button
                           type="button"
                           onClick={() =>
-                            startEditing(answer.Id, answer.content)
+                            setMigrationValue("stageId", "", {
+                              shouldValidate: true,
+                            })
                           }
-                          aria-label={`Editar ${answer.option}`}
-                          className="cursor-pointer p-2 text-muted-foreground shadow-md hover:opacity-60"
+                          aria-label="Limpar etapa selecionada"
+                          className="cursor-pointer text-muted-foreground hover:opacity-60"
                         >
-                          <SquarePen size={20} />
+                          <XIcon size={16} />
                         </button>
+                      </div>
+                    ) : areMigrationStagesPending ? (
+                      <p
+                        role="status"
+                        className="text-sm text-muted-foreground"
+                      >
+                        Carregando etapas...
+                      </p>
+                    ) : migrationStagesError ? (
+                      <p role="alert" className="text-sm text-destructive">
+                        Não foi possível carregar as etapas:{" "}
+                        {getErrorMessage(migrationStagesError)}
+                      </p>
+                    ) : migrationStages?.length ? (
+                      <div className="grid max-w-[350px] gap-2">
+                        {migrationStages.map((stage) => (
+                          <button
+                            key={stage.Id}
+                            type="button"
+                            onClick={() =>
+                              setMigrationValue("stageId", stage.Id, {
+                                shouldValidate: true,
+                              })
+                            }
+                            className="flex cursor-pointer items-center gap-2 p-2 text-left shadow-md hover:opacity-60"
+                          >
+                            <SquareIcon
+                              fill={stage.color}
+                              color={stage.color}
+                              size={20}
+                            />
+                            <span>{stage.name}</span>
+                          </button>
+                        ))}
+                      </div>
+                    ) : (
+                      <p
+                        role="status"
+                        className="text-sm text-muted-foreground"
+                      >
+                        Não há etapas disponíveis neste grupo.
+                      </p>
+                    ))}
+
+                  {migrationErrors.groupId?.message && (
+                    <p role="alert" className="text-sm text-destructive">
+                      {migrationErrors.groupId.message}
+                    </p>
+                  )}
+                  {migrationErrors.stageId?.message && (
+                    <p role="alert" className="text-sm text-destructive">
+                      {migrationErrors.stageId.message}
+                    </p>
+                  )}
+                </div>
+              )}
+            </div>
+          </div>
+          <div className="grid max-h-[70vh] gap-4 overflow-y-auto p-4">
+            {!Id ? (
+              <p role="alert" className="text-sm text-destructive">
+                Não foi possível carregar as respostas sem o ID do registro.
+              </p>
+            ) : isAnswersPending ? (
+              <p role="status" className="text-sm text-muted-foreground">
+                Carregando respostas...
+              </p>
+            ) : (
+              <>
+                {answers?.map((answer) => {
+                  const isEditing = editingAnswerId === answer.Id;
+                  const inputType = getInputType(answer.type);
+
+                  return (
+                    <div
+                      key={answer.Id}
+                      className={`flex items-start gap-2 border-b border-b-slate-200 pb-3 ${
+                        answer.type === "text"
+                          ? "bg-slate-100 shadow-md p-2 rounded-md text-accent-foreground"
+                          : answer.type === "textarea"
+                            ? "bg-amber-200 shadow-md p-2 rounded-md text-accent-foreground"
+                            : answer.type === "date"
+                              ? "bg-sky-200 shadow-md p-2 rounded-md text-accent-foreground"
+                              : answer.type === "time"
+                                ? "bg-green-200 shadow-md p-2 rounded-md text-accent-foreground"
+                                : "bg-transparent"
+                      }`}
+                    >
+                      <div className="grid w-full gap-2 text-muted-foreground">
+                        <small>{answer.option}</small>
+                        {isEditing ? (
+                          <form
+                            onSubmit={handleSubmit((data) =>
+                              editAnswerMutation.mutate({
+                                answerId: answer.Id,
+                                content: data.content,
+                              }),
+                            )}
+                            className="grid gap-2"
+                          >
+                            {answer.type === "textarea" ? (
+                              <textarea
+                                {...register("content")}
+                                aria-label={`Editar ${answer.option}`}
+                                placeholder="Alterações"
+                                disabled={editAnswerMutation.isPending}
+                                className="w-full max-w-full resize-y rounded-[4px] border-b border-b-slate-300 p-2 outline-hidden"
+                              />
+                            ) : (
+                              <input
+                                {...register("content")}
+                                aria-label={`Editar ${answer.option}`}
+                                placeholder="Alterações"
+                                type={inputType}
+                                disabled={editAnswerMutation.isPending}
+                                className="w-full max-w-full rounded-[4px] border-b border-b-slate-300 p-2 outline-hidden"
+                              />
+                            )}
+                            {errors.content?.message && (
+                              <small role="alert" className="text-destructive">
+                                {errors.content.message}
+                              </small>
+                            )}
+                            <div className="flex gap-2">
+                              <button
+                                type="button"
+                                onClick={handleCancelEdit}
+                                aria-label={`Cancelar edição de ${answer.option}`}
+                                disabled={editAnswerMutation.isPending}
+                                className="cursor-pointer p-2 text-muted-foreground shadow-md hover:opacity-60 disabled:opacity-50"
+                              >
+                                <XIcon size={20} />
+                              </button>
+                              <button
+                                type="submit"
+                                aria-label={`Salvar ${answer.option}`}
+                                disabled={editAnswerMutation.isPending}
+                                className="cursor-pointer p-2 text-muted-foreground shadow-md hover:opacity-60 disabled:opacity-50"
+                              >
+                                <CheckIcon size={20} />
+                              </button>
+                            </div>
+                          </form>
+                        ) : (
+                          <p className="whitespace-pre-wrap break-all">
+                            {answer.type === "date" || answer.type === "time"
+                              ? formatDate(answer.content, answer.type) || "—"
+                              : answer.content || "—"}
+                          </p>
+                        )}
+                      </div>
+                      {!isEditing && (
+                        <div className="flex-col shrink-0 gap-2">
+                          <button
+                            type="button"
+                            onClick={() =>
+                              startEditing(answer.Id, answer.content)
+                            }
+                            aria-label={`Editar ${answer.option}`}
+                            className="cursor-pointer p-2 text-muted-foreground shadow-md hover:opacity-60"
+                          >
+                            <SquarePen size={20} />
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() =>
+                              deleteAnswerMutation.mutate(answer.Id)
+                            }
+                            aria-label={`Excluir resposta ${answer.option}`}
+                            disabled={deleteAnswerMutation.isPending}
+                            className="cursor-pointer p-2 text-muted-foreground shadow-md hover:opacity-60 disabled:opacity-50"
+                          >
+                            <Trash2Icon size={20} />
+                          </button>
+                        </div>
+                      )}
+                    </div>
+                  );
+                })}
+                {remainingOptions?.length ? (
+                  <div className="grid gap-2 p-2 max-h-[80vh] overflow-auto">
+                    {remainingOptions.map((option) => (
+                      <div
+                        key={option.Id}
+                        className="flex items-start shadow-md p-2 rounded-[4px] "
+                      >
+                        <div className="w-full">
+                          <small className="text-muted-foreground">
+                            {option.option}
+                          </small>
+                          {option.type === "textarea" ? (
+                            <textarea
+                              value={answerContents[option.Id] ?? ""}
+                              onChange={(event) =>
+                                setAnswerContents((current) => ({
+                                  ...current,
+                                  [option.Id]: event.target.value,
+                                }))
+                              }
+                              className="w-full text-muted-foreground outline-none border-b-2 border-slate-400"
+                            ></textarea>
+                          ) : (
+                            <input
+                              type={option.type}
+                              value={answerContents[option.Id] ?? ""}
+                              onChange={(event) =>
+                                setAnswerContents((current) => ({
+                                  ...current,
+                                  [option.Id]: event.target.value,
+                                }))
+                              }
+                              className="w-full text-muted-foreground outline-none border-b-2 border-slate-400"
+                            />
+                          )}
+                        </div>
                         <button
                           type="button"
-                          onClick={() => deleteAnswerMutation.mutate(answer.Id)}
-                          aria-label={`Excluir resposta ${answer.option}`}
-                          disabled={deleteAnswerMutation.isPending}
-                          className="cursor-pointer p-2 text-muted-foreground shadow-md hover:opacity-60 disabled:opacity-50"
+                          onClick={() => createAnswerMutation.mutate(option)}
+                          disabled={loadingOptionId === option.Id}
+                          className="cursor-pointer rounded-[4px] p-2 houver:opacity-60 shadow-sm text-muted-foreground"
                         >
-                          <Trash2Icon size={20} />
+                          {loadingOptionId === option.Id ? (
+                            <LoaderCircle size={20} className="animate-spin" />
+                          ) : (
+                            <SendHorizontalIcon size={20} />
+                          )}
                         </button>
                       </div>
-                    )}
+                    ))}
                   </div>
-                );
-              })}
-              {remainingOptions?.length ? (
-                <div className="grid gap-2 p-2 max-h-[80vh] overflow-auto">
-                  {remainingOptions.map((option) => (
-                    <div
-                      key={option.Id}
-                      className="flex items-start shadow-md p-2 rounded-[4px] "
-                    >
-                      <div className="w-full">
-                        <small className="text-muted-foreground">
-                          {option.option}
-                        </small>
-                        {option.type === "textarea" ? (
-                          <textarea
-                            value={answerContents[option.Id] ?? ""}
-                            onChange={(event) =>
-                              setAnswerContents((current) => ({
-                                ...current,
-                                [option.Id]: event.target.value,
-                              }))
-                            }
-                            className="w-full text-muted-foreground outline-none border-b-2 border-slate-400"
-                          ></textarea>
-                        ) : (
-                          <input
-                            type={option.type}
-                            value={answerContents[option.Id] ?? ""}
-                            onChange={(event) =>
-                              setAnswerContents((current) => ({
-                                ...current,
-                                [option.Id]: event.target.value,
-                              }))
-                            }
-                            className="w-full text-muted-foreground outline-none border-b-2 border-slate-400"
-                          />
-                        )}
-                      </div>
-                      <button
-                        type="button"
-                        onClick={() => createAnswerMutation.mutate(option)}
-                        disabled={loadingOptionId === option.Id}
-                        className="cursor-pointer rounded-[4px] p-2 houver:opacity-60 shadow-sm text-muted-foreground"
-                      >
-                        {loadingOptionId === option.Id ? (
-                          <LoaderCircle size={20} className="animate-spin" />
-                        ) : (
-                          <SendHorizontalIcon size={20} />
-                        )}
-                      </button>
-                    </div>
-                  ))}
-                </div>
-              ) : null}
-            </>
-          )}
+                ) : null}
+              </>
+            )}
+          </div>
         </div>
       </main>
     </>

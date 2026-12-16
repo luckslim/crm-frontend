@@ -112,7 +112,7 @@ function getApiErrorMessage(error: unknown) {
 }
 
 export default function Search() {
-  const { handleSetClientInspectionTarget } = useContext(AppContext);
+  const { handleInspectClient } = useContext(AppContext);
   const [searchTerm, setSearchTerm] = useState("");
   const [searchType, setSearchType] = useState<SearchType>("model");
   const [submittedSearch, setSubmittedSearch] = useState<{
@@ -286,7 +286,7 @@ export default function Search() {
   }
 
   return (
-    <div className="grid gap-2">
+    <div className="grid mt-10 gap-2">
       <form onSubmit={handleSearchSubmit} className="flex items-center gap-2">
         <input
           placeholder="O que você está procurando?"
@@ -502,7 +502,7 @@ export default function Search() {
                     {getApiErrorMessage(clientDetailsQuery.error)}
                   </p>
                 ) : clientDetailsQuery.data ? (
-                  <div className="grid justify-start gap-2 text-muted-foreground">
+                  <div className="grid  gap-2 text-muted-foreground">
                     <div className="flex items-center gap-2">
                       <span className="flex gap-1 items-center">
                         <HashIcon size={16} />
@@ -562,7 +562,7 @@ export default function Search() {
                           const details = clientDetailsQuery.data;
                           if (!details) return;
 
-                          handleSetClientInspectionTarget({
+                          handleInspectClient({
                             groupId: details.group.Id,
                             stageId: details.stage.Id,
                             stageName: details.stage.name,

@@ -1,15 +1,17 @@
 import Model from "@/components/model/model";
 import Group from "@/components/group/group";
 import Admin from "@/components/admin/card-admin";
+import Search from "@/components/model/search";
+import Schedules from "@/components/schedules/schedules";
 
 export default function HomePage() {
   return (
-    <main className="grid gap-4 p-2">
+    <main className=" px-4 h-[100vh] overflow-y-auto">
       <Admin />
-      <div className="grid gap-4 p-4 shadow-xl rounded-md">
-        <Model />
-        <Group />
-      </div>
+      <Search />
+      <Schedules />
+      <Model />
+      <Group />
     </main>
   );
 }

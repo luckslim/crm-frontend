@@ -40,10 +40,7 @@ export type AppContextProps = {
   handleSetFindClientState: (visible: boolean) => void;
   findClientCredential: FindClientProps | null;
   handleSetFindClientCredential: (data: FindClientProps | null) => void;
-  clientInspectionTarget: ClientInspectionTarget | null;
-  handleSetClientInspectionTarget: (
-    data: ClientInspectionTarget | null,
-  ) => void;
+  handleInspectClient: (data: ClientInspectionTarget) => void;
 };
 
 const AppContext = createContext<AppContextProps>({} as AppContextProps);
@@ -63,9 +60,6 @@ const AppProvider = ({ children }: { children: React.ReactNode }) => {
   const [selectedStage, setSelectedStage] = useState<Stage | null>(null);
 
   const [selectedGroupId, setSelectedGroupId] = useState<string | null>(null);
-  const [clientInspectionTarget, setClientInspectionTarget] =
-    useState<ClientInspectionTarget | null>(null);
-
   function handleSetModelState(data: Model) {
     SetModelState(data);
   }
@@ -90,10 +84,19 @@ const AppProvider = ({ children }: { children: React.ReactNode }) => {
     setFindClientCredential(data);
   }
 
-  function handleSetClientInspectionTarget(
-    data: ClientInspectionTarget | null,
-  ) {
-    setClientInspectionTarget(data);
+  function handleInspectClient(data: ClientInspectionTarget) {
+    setSelectedGroupId(data.groupId);
+    setSelectedStage({
+      Id: data.stageId,
+      name: data.stageName,
+      color: data.stageColor,
+    });
+    SetClientState({
+      Id: data.clientId,
+      name: data.clientName,
+    });
+    setFindClientState(false);
+    setFindClientCredential(null);
   }
 
   return (
@@ -112,8 +115,7 @@ const AppProvider = ({ children }: { children: React.ReactNode }) => {
           handleSetFindClientState,
           findClientCredential,
           handleSetFindClientCredential,
-          clientInspectionTarget,
-          handleSetClientInspectionTarget,
+          handleInspectClient,
         }}
       >
         {children}

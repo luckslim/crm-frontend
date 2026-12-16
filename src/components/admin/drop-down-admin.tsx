@@ -1,9 +1,11 @@
 import { useState } from "react";
 import {
+  AlarmClockPlusIcon,
+  CalendarArrowRightIcon,
   CreditCardIcon,
   ListIcon,
   LogOutIcon,
-  SettingsIcon,
+  SendHorizonalIcon,
   UserIcon,
 } from "lucide-react";
 
@@ -17,22 +19,27 @@ import { Sheet } from "../ui/sheet";
 import SheetOptionRecord from "./sheet-option-record";
 import Cookies from "js-cookie";
 import { useNavigate } from "react-router-dom";
+import SheetTime from "./sheet-time";
+import MessageSheet from "./sheet-message";
 
 export default function DropDownAdmin() {
   const [openSheet, setOpenSheet] = useState(false);
-  const navigate = useNavigate()
+  const [openSheetTimes, setOpenSheetTimes] = useState(false);
+  const [openSheetMessage, setOpenSheetMessage] = useState(false);
+
+  const navigate = useNavigate();
 
   async function handleLogout() {
     Cookies.remove("token");
-    navigate("/login")
+    navigate("/login");
   }
 
   return (
     <>
-      <DropdownMenuContent className="mx-12">
+      <DropdownMenuContent className="mx-6">
         <DropdownMenuItem>
           <UserIcon />
-          Profile
+          Perfil
         </DropdownMenuItem>
 
         <DropdownMenuItem onSelect={() => setOpenSheet(true)}>
@@ -40,14 +47,24 @@ export default function DropDownAdmin() {
           Ficha
         </DropdownMenuItem>
 
-        <DropdownMenuItem>
-          <CreditCardIcon />
-          Billing
+        <DropdownMenuItem onClick={() => setOpenSheetTimes(true)}>
+          <AlarmClockPlusIcon />
+          Horários
         </DropdownMenuItem>
 
         <DropdownMenuItem>
-          <SettingsIcon />
-          Settings
+          <CalendarArrowRightIcon />
+          Agendamentos
+        </DropdownMenuItem>
+
+        <DropdownMenuItem onClick={() => setOpenSheetMessage(true)}>
+          <SendHorizonalIcon />
+          Mensagens
+        </DropdownMenuItem>
+
+        <DropdownMenuItem>
+          <CreditCardIcon />
+          Assinatura
         </DropdownMenuItem>
 
         <DropdownMenuSeparator />
@@ -60,6 +77,12 @@ export default function DropDownAdmin() {
 
       <Sheet open={openSheet} onOpenChange={setOpenSheet}>
         <SheetOptionRecord />
+      </Sheet>
+      <Sheet open={openSheetTimes} onOpenChange={setOpenSheetTimes}>
+        <SheetTime />
+      </Sheet>
+      <Sheet open={openSheetMessage} onOpenChange={setOpenSheetMessage}>
+        <MessageSheet />
       </Sheet>
     </>
   );

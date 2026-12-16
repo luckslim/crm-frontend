@@ -1,5 +1,9 @@
 export const contactSelectors = {
   chatRoot: '#main, [data-testid="conversation-panel-wrapper"]',
+  messageComposer:
+    'footer [contenteditable="true"][role="textbox"], footer [contenteditable="true"], [data-testid="conversation-compose-box-input"]',
+  sendMessageButton:
+    'button[data-testid="send"], footer button[aria-label="Enviar"], footer button[aria-label="Send"], footer [data-icon="send"]',
   chatHeader: 'header, [role="banner"]',
   conversationInfo: '[data-testid="conversation-info-header"]',
   contactInfoPanels: [

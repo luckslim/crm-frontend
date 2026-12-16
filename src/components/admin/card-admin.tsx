@@ -40,7 +40,7 @@ export default function Admin() {
       {error ? (
         <div>Erro ao carregar administrador</div>
       ) : (
-        <div className="flex p-4 items-center justify-between shadow-xl rounded-md">
+        <div className="flex p-4 items-center justify-between shadow-sm rounded-md">
           <div className="flex items-center gap-4">
             <Avatar>
               <AvatarImage src="https://github.com/shadcn.png" />
@@ -64,7 +64,7 @@ export default function Admin() {
 
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
-              <button className="p-2 border shadow-md bg-slate-50 rounded-[4px] hover:opacity-60">
+              <button className="p-2 text-muted-foreground border shadow-md bg-slate-50 rounded-[4px] hover:opacity-60">
                 <CogIcon size={23} />
               </button>
             </DropdownMenuTrigger>

@@ -28,7 +28,6 @@ import axios from "axios";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { truncateText } from "@/utils/text-small";
 import { AppContext } from "@/utils/app-context";
-import Search from "./search";
 
 const model = z.object({
   Id: z.string().optional(),
@@ -198,7 +197,7 @@ export default function Model() {
   return (
     <>
 
-      <Search />
+      
       <div className="grid gap-2 p-4 shadow-xl rounded-lg">
         <div className="flex items-center justify-between gap-2">
           <p>Modelo</p>
@@ -316,7 +315,7 @@ export default function Model() {
                 type="button"
                 onClick={() => setIsEditingModelName(true)}
                 aria-label="Editar nome do modelo"
-                className="p-2 border shadow-md rounded-br-[4px] rounded-tr-[4px] hover:opacity-60"
+                className="shrink-0 text-muted-foreground p-2.5 border shadow-md rounded-br-[4px] rounded-tr-[4px] hover:opacity-60"
               >
                 <CogIcon />
               </button>

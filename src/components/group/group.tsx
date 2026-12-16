@@ -8,7 +8,7 @@ import {
   PlusIcon,
   XIcon,
 } from "lucide-react";
-import { useContext, useEffect, useState } from "react";
+import { useContext, useState } from "react";
 import { useForm } from "react-hook-form";
 import z from "zod";
 import { Sheet, SheetContent } from "../ui/sheet";
@@ -51,8 +51,7 @@ export default function Group() {
     handleSetClientCredential,
     handleSetFindClientState,
     handleSetFindClientCredential,
-    clientInspectionTarget,
-    handleSetClientInspectionTarget,
+    selectedGroupId,
   } = useContext(AppContext);
 
   const [editingGroupId, setEditingGroupId] = useState<string | null>(null);
@@ -60,25 +59,6 @@ export default function Group() {
   const [openGroupId, setOpenGroupId] = useState<string | null>(null);
 
   const queryClient = useQueryClient();
-
-  useEffect(() => {
-    if (!clientInspectionTarget) return;
-
-    setOpenGroupId(clientInspectionTarget.groupId);
-    handleSetSelectedGroupId(clientInspectionTarget.groupId);
-    handleSetSelectedStage({
-      Id: clientInspectionTarget.stageId,
-      name: clientInspectionTarget.stageName,
-      color: clientInspectionTarget.stageColor,
-    });
-    handleSetClientCredential({
-      Id: clientInspectionTarget.clientId,
-      name: clientInspectionTarget.clientName,
-    });
-    handleSetFindClientState(false);
-    handleSetFindClientCredential(null);
-    handleSetClientInspectionTarget(null);
-  }, [clientInspectionTarget]);
 
   const editGroupMutation = useMutation({
     mutationFn: handleEditGroup,
@@ -263,7 +243,11 @@ export default function Group() {
               return (
                 <div key={groupKey} className="flex items-center gap-2">
                   <Sheet
-                    open={openGroupId === groupKey}
+                    open={
+                      selectedGroupId !== null
+                        ? selectedGroupId === groupId
+                        : openGroupId === groupKey
+                    }
                     onOpenChange={(isOpen) => {
                       setOpenGroupId(isOpen ? groupKey : null);
                       if (!isOpen) {
@@ -359,7 +343,7 @@ export default function Group() {
                         setEditingGroupId(groupId);
                       }}
                       aria-label={`Editar ${group.type}`}
-                      className="rounded-br-[4px] rounded-tr-[4px] border p-2 shadow-md hover:opacity-60"
+                      className="shrink-0 text-muted-foreground p-2.5 rounded-br-[4px] rounded-tr-[4px] border p-2 shadow-md hover:opacity-60"
                     >
                       <CogIcon />
                     </button>
