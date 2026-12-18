@@ -1,4 +1,4 @@
-import { CogIcon, GripIcon } from "lucide-react";
+import { CogIcon, GripIcon, UserIcon } from "lucide-react";
 import { Avatar, AvatarFallback, AvatarImage } from "../ui/avatar";
 import { Badge } from "../ui/badge";
 import * as z from "zod";
@@ -8,6 +8,9 @@ import Cookies from "js-cookie";
 import { DropdownMenu, DropdownMenuTrigger } from "../ui/dropdown-menu";
 import { truncateText } from "@/utils/text-small";
 import DropDownAdmin from "./drop-down-admin";
+import { AppContext } from "@/utils/app-context";
+import { useContext, useEffect } from "react";
+import { NotificationFail } from "@/utils/notification";
 
 const admin = z.object({
   Id: z.string(),
@@ -18,10 +21,17 @@ const admin = z.object({
 type Admin = z.infer<typeof admin>;
 
 export default function Admin() {
+  const { whatsappProfileImage } = useContext(AppContext);
   const { data: dataAdmin, error } = useQuery({
     queryKey: ["admin"],
     queryFn: handleGetAdminAuth,
   });
+
+  useEffect(() => {
+    if (error) {
+      NotificationFail("Erro ao carregar administrador", "Não foi possível carregar os dados do administrador.");
+    }
+  }, [error]);
 
   async function handleGetAdminAuth(): Promise<Admin> {
     const access_token = Cookies.get("token");
@@ -37,14 +47,17 @@ export default function Admin() {
 
   return (
     <>
-      {error ? (
-        <div>Erro ao carregar administrador</div>
-      ) : (
+      {!error && (
         <div className="flex p-4 items-center justify-between shadow-sm rounded-md">
           <div className="flex items-center gap-4">
             <Avatar>
-              <AvatarImage src="https://github.com/shadcn.png" />
-              <AvatarFallback>CN</AvatarFallback>
+              <AvatarImage
+                src={whatsappProfileImage ?? undefined}
+                className="rounded-[4px]"
+              />
+              <AvatarFallback>
+                <UserIcon  size={20}/>
+              </AvatarFallback>
             </Avatar>
 
             <div className="grid">

@@ -15,7 +15,7 @@ import {
   UserRound,
   XIcon,
 } from "lucide-react";
-import { useContext, useState } from "react";
+import { useContext, useEffect, useState } from "react";
 import { useForm, useWatch } from "react-hook-form";
 import { z } from "zod";
 import { Axios } from "@/utils/axios";
@@ -243,6 +243,67 @@ export default function ClientDetails({ Id, name }: ClientProps) {
     retry: false,
   });
 
+  useEffect(() => {
+    const message =
+      migrationErrors.groupId?.message || migrationErrors.stageId?.message;
+    if (message) NotificationFail("Migração inválida", message);
+  }, [migrationErrors.groupId?.message, migrationErrors.stageId?.message]);
+
+  useEffect(() => {
+    if (errors.content?.message) {
+      NotificationFail("Resposta inválida", errors.content.message);
+    }
+  }, [errors.content?.message]);
+
+  useEffect(() => {
+    if (!Id) {
+      NotificationFail(
+        "Registro inválido",
+        "Não foi possível carregar as respostas sem o ID do registro.",
+      );
+    }
+  }, [Id]);
+
+  useEffect(() => {
+    if (
+      isMigrationActive &&
+      !areMigrationGroupsPending &&
+      !migrationGroupsError &&
+      migrationGroups?.length === 0
+    ) {
+      NotificationFail(
+        "Nenhum grupo encontrado",
+        "Não há grupos disponíveis para migrar este contato.",
+      );
+    }
+  }, [
+    areMigrationGroupsPending,
+    isMigrationActive,
+    migrationGroups,
+    migrationGroupsError,
+  ]);
+
+  useEffect(() => {
+    if (
+      isMigrationActive &&
+      selectedGroupId &&
+      !areMigrationStagesPending &&
+      !migrationStagesError &&
+      migrationStages?.length === 0
+    ) {
+      NotificationFail(
+        "Nenhuma etapa encontrada",
+        "Não há etapas disponíveis neste grupo.",
+      );
+    }
+  }, [
+    areMigrationStagesPending,
+    isMigrationActive,
+    migrationStages,
+    migrationStagesError,
+    selectedGroupId,
+  ]);
+
   const editAnswerMutation = useMutation({
     mutationFn: handleEditAnswer,
     onSuccess: (_response, editedAnswer) => {
@@ -292,7 +353,7 @@ export default function ClientDetails({ Id, name }: ClientProps) {
 
       return answersSchema.parse(response.data);
     } catch (error) {
-      console.log(getErrorMessage(error));
+      NotificationFail("Falha ao carregar respostas", getErrorMessage(error));
       throw error;
     }
   }
@@ -547,12 +608,7 @@ export default function ClientDetails({ Id, name }: ClientProps) {
                     <p role="status" className="text-sm text-muted-foreground">
                       Carregando grupos...
                     </p>
-                  ) : migrationGroupsError ? (
-                    <p role="alert" className="text-sm text-destructive">
-                      Não foi possível carregar os grupos:{" "}
-                      {getErrorMessage(migrationGroupsError)}
-                    </p>
-                  ) : migrationGroups?.length ? (
+                  ) : migrationGroupsError ? null : migrationGroups?.length ? (
                     <div className="flex w-full min-w-0">
                       <div className="flex w-full max-w-[350px] gap-2 overflow-x-auto whitespace-nowrap pb-3">
                         {migrationGroups.map((group) => (
@@ -579,11 +635,7 @@ export default function ClientDetails({ Id, name }: ClientProps) {
                         ))}
                       </div>
                     </div>
-                  ) : (
-                    <p role="status" className="text-sm text-muted-foreground">
-                      Não há grupos disponíveis para migrar este contato.
-                    </p>
-                  )}
+                  ) : null}
 
                   {selectedMigrationGroup &&
                     (selectedMigrationStage ? (
@@ -614,12 +666,7 @@ export default function ClientDetails({ Id, name }: ClientProps) {
                       >
                         Carregando etapas...
                       </p>
-                    ) : migrationStagesError ? (
-                      <p role="alert" className="text-sm text-destructive">
-                        Não foi possível carregar as etapas:{" "}
-                        {getErrorMessage(migrationStagesError)}
-                      </p>
-                    ) : migrationStages?.length ? (
+                    ) : migrationStagesError ? null : migrationStages?.length ? (
                       <div className="grid max-w-[350px] gap-2">
                         {migrationStages.map((stage) => (
                           <button
@@ -641,35 +688,13 @@ export default function ClientDetails({ Id, name }: ClientProps) {
                           </button>
                         ))}
                       </div>
-                    ) : (
-                      <p
-                        role="status"
-                        className="text-sm text-muted-foreground"
-                      >
-                        Não há etapas disponíveis neste grupo.
-                      </p>
-                    ))}
-
-                  {migrationErrors.groupId?.message && (
-                    <p role="alert" className="text-sm text-destructive">
-                      {migrationErrors.groupId.message}
-                    </p>
-                  )}
-                  {migrationErrors.stageId?.message && (
-                    <p role="alert" className="text-sm text-destructive">
-                      {migrationErrors.stageId.message}
-                    </p>
-                  )}
+                    ) : null)}
                 </div>
               )}
             </div>
           </div>
           <div className="grid max-h-[70vh] gap-4 overflow-y-auto p-4">
-            {!Id ? (
-              <p role="alert" className="text-sm text-destructive">
-                Não foi possível carregar as respostas sem o ID do registro.
-              </p>
-            ) : isAnswersPending ? (
+            {!Id ? null : isAnswersPending ? (
               <p role="status" className="text-sm text-muted-foreground">
                 Carregando respostas...
               </p>
@@ -723,11 +748,6 @@ export default function ClientDetails({ Id, name }: ClientProps) {
                                 disabled={editAnswerMutation.isPending}
                                 className="w-full max-w-full rounded-[4px] border-b border-b-slate-300 p-2 outline-hidden"
                               />
-                            )}
-                            {errors.content?.message && (
-                              <small role="alert" className="text-destructive">
-                                {errors.content.message}
-                              </small>
                             )}
                             <div className="flex gap-2">
                               <button

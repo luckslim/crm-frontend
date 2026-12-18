@@ -1,6 +1,6 @@
 import axios from "axios";
 import Cookies from "js-cookie";
-import { useContext, useState } from "react";
+import { useContext, useEffect, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { z } from "zod";
 import {
@@ -14,6 +14,7 @@ import {
 import { AppContext } from "@/utils/app-context";
 import { Axios } from "@/utils/axios";
 import { formatDate } from "@/utils/format-date";
+import { NotificationFail } from "@/utils/notification";
 import { Button } from "../ui/button";
 
 const customDaysSchema = z.coerce.number().int().min(2).max(30);
@@ -101,6 +102,7 @@ export default function Schedules() {
   const [customDays, setCustomDays] = useState("");
   const [requestedDate, setRequestedDate] = useState<string | null>(null);
 
+  const isCustomDaysValid = customDaysSchema.safeParse(customDays).success;
   const targetDate =
     selectedDays === null ? null : getDateAfterDays(selectedDays);
 
@@ -130,6 +132,47 @@ export default function Schedules() {
     },
   });
 
+  useEffect(() => {
+    if (schedulesQuery.error) {
+      NotificationFail(
+        "Não foi possível carregar os agendamentos",
+        getErrorMessage(schedulesQuery.error),
+      );
+    }
+  }, [schedulesQuery.error]);
+
+  useEffect(() => {
+    if (
+      requestedDate !== null &&
+      !schedulesQuery.isFetching &&
+      !schedulesQuery.error &&
+      schedulesQuery.data?.length === 0
+    ) {
+      NotificationFail(
+        "Nenhum agendamento encontrado",
+        "Nenhum agendamento encontrado para a data selecionada.",
+      );
+    }
+  }, [
+    requestedDate,
+    schedulesQuery.data,
+    schedulesQuery.error,
+    schedulesQuery.isFetching,
+  ]);
+
+  useEffect(() => {
+    if (
+      selectionType === "custom" &&
+      customDays !== "" &&
+      !isCustomDaysValid
+    ) {
+      NotificationFail(
+        "Quantidade de dias inválida",
+        "Informe um número de dias entre 2 e 30.",
+      );
+    }
+  }, [customDays, isCustomDaysValid, selectionType]);
+
   function selectPreset(days: number) {
     setSelectedDays(days);
     setSelectionType("preset");
@@ -147,7 +190,13 @@ export default function Schedules() {
   }
 
   function searchSchedules() {
-    if (targetDate === null) return;
+    if (targetDate === null) {
+      NotificationFail(
+        "Seleção inválida",
+        "Selecione quantos dias deseja consultar.",
+      );
+      return;
+    }
 
     if (requestedDate === targetDate) {
       void schedulesQuery.refetch();
@@ -167,8 +216,6 @@ export default function Schedules() {
       clientName: item.client.name,
     });
   }
-
-  const isCustomDaysValid = customDaysSchema.safeParse(customDays).success;
 
   return (
     <main className="grid gap-2 p-2">
@@ -220,24 +267,12 @@ export default function Schedules() {
         >
           <PlusIcon size={16} />
         </button>
-        {selectionType === "custom" &&
-          customDays !== "" &&
-          !isCustomDaysValid && (
-            <small role="alert" className="w-full text-destructive">
-              Informe um número de dias entre 2 e 30.
-            </small>
-          )}
       </div>
 
       <div className="flex max-w-full items-center gap-2 overflow-auto">
         {schedulesQuery.isFetching ? (
           <p role="status" className="p-2 text-sm text-muted-foreground">
             Carregando agendamentos...
-          </p>
-        ) : schedulesQuery.error ? (
-          <p role="alert" className="p-2 text-sm text-destructive">
-            Não foi possível carregar os agendamentos:{" "}
-            {getErrorMessage(schedulesQuery.error)}
           </p>
         ) : schedulesQuery.data?.length ? (
           schedulesQuery.data.map((item) => (
@@ -301,10 +336,6 @@ export default function Schedules() {
               </div>
             </div>
           ))
-        ) : schedulesQuery.data ? (
-          <p role="status" className="p-2 text-sm text-muted-foreground">
-            Nenhum agendamento encontrado para a data selecionada.
-          </p>
         ) : null}
       </div>
     </main>

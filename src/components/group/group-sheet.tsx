@@ -4,7 +4,6 @@ import {
   BookmarkIcon,
   CheckIcon,
   CogIcon,
-  FaceNeutralIcon,
   PlusIcon,
   SquareIcon,
   XIcon,
@@ -25,7 +24,7 @@ import { NotificationFail, NotificationSuccess } from "@/utils/notification";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { useContext, useState } from "react";
+import { useContext, useEffect, useState } from "react";
 import axios from "axios";
 import { StageDetails } from "../stage/stage-details";
 import { AppContext } from "@/utils/app-context";
@@ -135,6 +134,12 @@ export default function GroupSheet({
     queryFn: () => handleGetStages(Id),
     enabled: !!Id,
   });
+
+  useEffect(() => {
+    if (dataStage?.length === 0) {
+      NotificationFail("Etapas não encontradas", "Não há etapas cadastradas neste grupo.");
+    }
+  }, [dataStage]);
 
   async function handleGetStages(Id: string | undefined): Promise<Stages> {
     const access_token = Cookies.get("token");
@@ -390,9 +395,6 @@ export default function GroupSheet({
             })
           ) : (
             <div className="grid gap-1 shadow-md rounded-md p-2">
-              <p className="flex gap-2 items-center text-accent-foreground">
-                Não há Etapas <FaceNeutralIcon size={20} />
-              </p>
               <small className="flex gap-2 items-center text-muted-foreground">
                 Crie seus próprios Etapas de trabalho
               </small>

@@ -14,7 +14,7 @@ import {
 import { useForm, useWatch } from "react-hook-form";
 import { z } from "zod";
 import { Button } from "../ui/button";
-import { useContext, useState } from "react";
+import { useContext, useEffect, useState } from "react";
 import { AppContext } from "@/utils/app-context";
 import { Axios } from "@/utils/axios";
 import { NotificationFail, NotificationSuccess } from "@/utils/notification";
@@ -95,6 +95,42 @@ export function StageDetails({ Id, groupId, color, name }: stageProps) {
     retry: false,
   });
 
+  const filteredClients = clients?.filter((item) =>
+    item.name.toLocaleLowerCase().includes(search),
+  );
+
+  useEffect(() => {
+    if (!Id) {
+      NotificationFail(
+        "Etapa inválida",
+        "Não foi possível carregar os clientes sem o ID da etapa.",
+      );
+    }
+  }, [Id]);
+
+  useEffect(() => {
+    if (Id && !isPending && clients?.length === 0) {
+      NotificationFail(
+        "Clientes não encontrados",
+        "Ainda não há clientes nesta etapa.",
+      );
+    }
+  }, [Id, isPending, clients]);
+
+  useEffect(() => {
+    if (
+      search &&
+      clients &&
+      clients.length > 0 &&
+      filteredClients?.length === 0
+    ) {
+      NotificationFail(
+        "Clientes não encontrados",
+        "Nenhum cliente corresponde à busca.",
+      );
+    }
+  }, [clients, filteredClients, search]);
+
   const deleteStageMutation = useMutation({
     mutationFn: async () => {
       if (!Id) {
@@ -151,10 +187,6 @@ export function StageDetails({ Id, groupId, color, name }: stageProps) {
     handleSetFindClientCredential(client);
     handleSetFindClientState(true);
   }
-
-  const filteredClients = clients?.filter((item) =>
-    item.name.toLocaleLowerCase().includes(search),
-  );
 
   if (clientState) {
     return <ClientDetails name={clientState.name} Id={clientState.Id} />;
@@ -236,9 +268,7 @@ export function StageDetails({ Id, groupId, color, name }: stageProps) {
       </div>
 
       {!Id ? (
-        <p role="alert" className="p-2 text-sm text-destructive">
-          Não foi possível carregar os clientes sem o ID da etapa.
-        </p>
+        null
       ) : isPending ? (
         <p role="status" className="p-2 text-sm text-muted-foreground">
           Carregando clientes...
@@ -272,11 +302,7 @@ export function StageDetails({ Id, groupId, color, name }: stageProps) {
               </div>
             ))
           ) : (
-            <p role="status" className="p-2 text-sm text-muted-foreground">
-              {clients?.length
-                ? "Nenhum cliente corresponde à busca."
-                : "Ainda não há clientes nesta etapa."}
-            </p>
+            null
           )}
         </div>
       )}

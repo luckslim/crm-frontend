@@ -25,6 +25,48 @@ chrome.runtime.onMessage.addListener((message, _sender, sendResponse) => {
     typeof message === "object" &&
     message !== null &&
     "type" in message &&
+    message.type === "WHATSAPP_GET_PROFILE_IMAGE"
+  ) {
+    const isInstitutionalImage = (src: string) =>
+      /meta|facebook|static\.whatsapp|rsrc\.php/i.test(src);
+
+    const chatListHeader =
+      document.querySelector<HTMLElement>(
+        '[data-testid="chatlist-header"]',
+      );
+    const ownProfileElements = Array.from(
+      document.querySelectorAll<HTMLElement>(
+        '[data-testid="default-user"], [data-testid="user"], [aria-label="Perfil"], [aria-label="Profile"]',
+      ),
+    );
+
+    const candidates = [
+      ...(chatListHeader
+        ? Array.from(chatListHeader.querySelectorAll<HTMLImageElement>("img[src]"))
+        : []),
+      ...ownProfileElements.flatMap((element) => {
+        if (element instanceof HTMLImageElement && element.src) return [element];
+        return Array.from(element.querySelectorAll<HTMLImageElement>("img[src]"));
+      }),
+    ];
+
+    const profileImage = candidates.find(
+      (image) =>
+        image.src.includes("pps.whatsapp.net") &&
+        !isInstitutionalImage(image.src),
+    );
+    const fallbackProfileImage = candidates.find(
+      (image) => !isInstitutionalImage(image.src),
+    );
+
+    sendResponse(profileImage?.src ?? fallbackProfileImage?.src ?? null);
+    return;
+  }
+
+  if (
+    typeof message === "object" &&
+    message !== null &&
+    "type" in message &&
     (message as WhatsAppContactRequest).type === "WHATSAPP_GET_ACTIVE_CONTACT"
   ) {
     console.log("[WhatsApp] Solicitação de contato recebida.");

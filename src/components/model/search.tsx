@@ -12,7 +12,7 @@ import {
   Trash2Icon,
   UserIcon,
 } from "lucide-react";
-import { useContext, useState, type FormEvent } from "react";
+import { useContext, useEffect, useState, type FormEvent } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { z } from "zod";
 import { Axios } from "@/utils/axios";
@@ -119,7 +119,6 @@ export default function Search() {
     type: SearchType;
     term: string;
   } | null>(null);
-  const [searchValidationMessage, setSearchValidationMessage] = useState("");
   const [selectedResult, setSelectedResult] = useState<SearchResult | null>(
     null,
   );
@@ -267,12 +266,59 @@ export default function Search() {
     },
   });
 
+  useEffect(() => {
+    if (searchQuery.error) {
+      NotificationFail(
+        "Falha na pesquisa",
+        getApiErrorMessage(searchQuery.error),
+      );
+    }
+  }, [searchQuery.error]);
+
+  useEffect(() => {
+    if (
+      submittedSearch &&
+      !searchQuery.isPending &&
+      !searchQuery.error &&
+      searchQuery.data?.length === 0
+    ) {
+      NotificationFail(
+        "Nenhum resultado",
+        `Nenhum ${submittedSearch.type === "model" ? "modelo" : "cliente"} encontrado.`,
+      );
+    }
+  }, [
+    searchQuery.data,
+    searchQuery.error,
+    searchQuery.isPending,
+    submittedSearch,
+  ]);
+
+  useEffect(() => {
+    if (modelDetailsQuery.error) {
+      NotificationFail(
+        "Não foi possível carregar os detalhes",
+        getApiErrorMessage(modelDetailsQuery.error),
+      );
+    }
+  }, [modelDetailsQuery.error]);
+
+  useEffect(() => {
+    if (clientDetailsQuery.error) {
+      NotificationFail(
+        "Não foi possível carregar os detalhes",
+        getApiErrorMessage(clientDetailsQuery.error),
+      );
+    }
+  }, [clientDetailsQuery.error]);
+
   function handleSearchSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const parsedInput = searchInputSchema.safeParse({ term: searchTerm });
 
     if (!parsedInput.success) {
-      setSearchValidationMessage(
+      NotificationFail(
+        "Pesquisa inválida",
         parsedInput.error.issues[0]?.message ?? "Informe um termo de busca.",
       );
       setSubmittedSearch(null);
@@ -280,7 +326,6 @@ export default function Search() {
       return;
     }
 
-    setSearchValidationMessage("");
     setSelectedResult(null);
     setSubmittedSearch({ type: searchType, term: parsedInput.data.term });
   }
@@ -292,10 +337,7 @@ export default function Search() {
           placeholder="O que você está procurando?"
           type="search"
           value={searchTerm}
-          onChange={(event) => {
-            setSearchTerm(event.target.value);
-            setSearchValidationMessage("");
-          }}
+          onChange={(event) => setSearchTerm(event.target.value)}
           aria-label="Termo da pesquisa"
           className="w-full border-b border-slate-400 p-2 text-muted-foreground outline-none"
         />
@@ -326,21 +368,11 @@ export default function Search() {
         </div>
       </form>
 
-      {searchValidationMessage && (
-        <p role="alert" className="px-2 text-sm text-destructive">
-          {searchValidationMessage}
-        </p>
-      )}
-
       {submittedSearch && (
         <div className="max-h-[50vh] overflow-auto p-2 pr-3">
           {searchQuery.isPending ? (
             <p role="status" className="p-2 text-sm text-muted-foreground">
               Pesquisando...
-            </p>
-          ) : searchQuery.error ? (
-            <p role="alert" className="p-2 text-sm text-destructive">
-              {getApiErrorMessage(searchQuery.error)}
             </p>
           ) : searchQuery.data?.length ? (
             <div className="grid gap-2">
@@ -363,12 +395,7 @@ export default function Search() {
                 </button>
               ))}
             </div>
-          ) : (
-            <p role="status" className="p-2 text-sm text-muted-foreground">
-              Nenhum {submittedSearch.type === "model" ? "modelo" : "cliente"}{" "}
-              encontrado.
-            </p>
-          )}
+          ) : null}
         </div>
       )}
 
@@ -450,43 +477,38 @@ export default function Search() {
                     <p role="status" className="p-2 text-sm">
                       Carregando detalhes do modelo...
                     </p>
-                  ) : modelDetailsQuery.error ? (
-                    <p role="alert" className="p-2 text-sm text-destructive">
-                      Não foi possível carregar os detalhes:{" "}
-                      {getApiErrorMessage(modelDetailsQuery.error)}
-                    </p>
-                  ) : modelDetailsQuery.data ? (
+                  ) : modelDetailsQuery.error ? null : modelDetailsQuery.data ? (
                     <>
-                      <div className="grid grid-cols-[8rem_minmax(0,1fr)] items-center gap-x-3 rounded-[4px] p-2 sm:grid-cols-[10rem_minmax(0,1fr)]">
+                      <div className="flex items-center gap-x-3 rounded-[4px] p-2 sm:grid-cols-[10rem_minmax(0,1fr)]">
                         <p>Nome</p>
-                        <small className="min-w-0 break-words">
+                        <small className="min-w-0 break-words border-b border-slate-300">
                           {modelDetailsQuery.data.company}
                         </small>
                       </div>
-                      <div className="grid grid-cols-[8rem_minmax(0,1fr)] items-center gap-x-3 rounded-[4px] p-2 sm:grid-cols-[10rem_minmax(0,1fr)]">
+                      <div className="flex items-center gap-x-3 rounded-[4px] p-2 sm:grid-cols-[10rem_minmax(0,1fr)]">
                         <p>Credencial do modelo</p>
-                        <small className="min-w-0 break-words">
+                        <small className="min-w-0 break-words border-b border-slate-300">
                           {truncateText(modelDetailsQuery.data.ModelId)}
                         </small>
                       </div>
-                      <div className="grid grid-cols-[8rem_minmax(0,1fr)] items-center gap-x-3 rounded-[4px] p-2 sm:grid-cols-[10rem_minmax(0,1fr)]">
+                      <div className="flex items-center gap-x-3 rounded-[4px] p-2 sm:grid-cols-[10rem_minmax(0,1fr)]">
                         <p>Criado em</p>
-                        <small className="min-w-0 break-words">
+                        <small className="min-w-0 break-words border-b border-slate-300">
                           {formatDate(
                             modelDetailsQuery.data.dateOfCreation,
                             "datetime",
                           )}
                         </small>
                       </div>
-                      <div className="grid grid-cols-[8rem_minmax(0,1fr)] items-center gap-x-3 rounded-[4px] p-2 sm:grid-cols-[10rem_minmax(0,1fr)]">
+                      <div className="flex items-center gap-x-3 rounded-[4px] p-2 sm:grid-cols-[10rem_minmax(0,1fr)]">
                         <p>Criador</p>
-                        <small className="min-w-0 break-words">
+                        <small className="min-w-0 break-words border-b border-slate-300">
                           {modelDetailsQuery.data.creator}
                         </small>
                       </div>
-                      <div className="grid grid-cols-[8rem_minmax(0,1fr)] items-center gap-x-3 rounded-[4px] p-2 sm:grid-cols-[10rem_minmax(0,1fr)]">
+                      <div className="flex items-center gap-x-3 rounded-[4px] p-2 sm:grid-cols-[10rem_minmax(0,1fr)]">
                         <p>Credencial do criador</p>
-                        <small className="min-w-0 break-words">
+                        <small className="min-w-0 break-words border-b border-slate-300">
                           {truncateText(modelDetailsQuery.data.credentialAdmin)}
                         </small>
                       </div>
@@ -496,12 +518,7 @@ export default function Search() {
                   <p role="status" className="p-2 text-sm">
                     Carregando detalhes do cliente...
                   </p>
-                ) : clientDetailsQuery.error ? (
-                  <p role="alert" className="p-2 text-sm text-destructive">
-                    Não foi possível carregar os detalhes:{" "}
-                    {getApiErrorMessage(clientDetailsQuery.error)}
-                  </p>
-                ) : clientDetailsQuery.data ? (
+                ) : clientDetailsQuery.error ? null : clientDetailsQuery.data ? (
                   <div className="grid  gap-2 text-muted-foreground">
                     <div className="flex items-center gap-2">
                       <span className="flex gap-1 items-center">
@@ -596,10 +613,7 @@ export default function Search() {
                               {(() => {
                                 const content =
                                   item.type === "date" || item.type === "time"
-                                    ? formatDate(
-                                        item.content,
-                                        item.type,
-                                      )
+                                    ? formatDate(item.content, item.type)
                                     : item.content;
                                 return content.length > 6
                                   ? `${content.slice(0, 6)}...`

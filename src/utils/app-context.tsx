@@ -1,5 +1,6 @@
 import type { Stage } from "@/components/group/group-sheet";
-import { createContext, useState } from "react";
+import { getLoggedInWhatsAppProfileImage } from "@/features/whatsapp";
+import { createContext, useEffect, useState } from "react";
 
 /* eslint-disable react-refresh/only-export-components */
 
@@ -41,6 +42,8 @@ export type AppContextProps = {
   findClientCredential: FindClientProps | null;
   handleSetFindClientCredential: (data: FindClientProps | null) => void;
   handleInspectClient: (data: ClientInspectionTarget) => void;
+  whatsappProfileImage: string | null;
+  handleSetWhatsAppProfileImage: (url: string | null) => void;
 };
 
 const AppContext = createContext<AppContextProps>({} as AppContextProps);
@@ -60,6 +63,18 @@ const AppProvider = ({ children }: { children: React.ReactNode }) => {
   const [selectedStage, setSelectedStage] = useState<Stage | null>(null);
 
   const [selectedGroupId, setSelectedGroupId] = useState<string | null>(null);
+  const [whatsappProfileImage, setWhatsAppProfileImage] = useState<string | null>(
+    null,
+  );
+
+  useEffect(() => {
+    void getLoggedInWhatsAppProfileImage().then(setWhatsAppProfileImage);
+  }, []);
+
+  function handleSetWhatsAppProfileImage(url: string | null) {
+    setWhatsAppProfileImage(url);
+  }
+
   function handleSetModelState(data: Model) {
     SetModelState(data);
   }
@@ -116,6 +131,8 @@ const AppProvider = ({ children }: { children: React.ReactNode }) => {
           findClientCredential,
           handleSetFindClientCredential,
           handleInspectClient,
+          whatsappProfileImage,
+          handleSetWhatsAppProfileImage,
         }}
       >
         {children}

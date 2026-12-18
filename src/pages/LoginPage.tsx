@@ -6,6 +6,9 @@ import Cookies from "js-cookie";
 import * as z from "zod";
 import { NotificationFail, NotificationSuccess } from "@/utils/notification";
 import axios from "axios";
+import { Sheet, SheetContent } from "@/components/ui/sheet";
+import { useState } from "react";
+import { InfoIcon, SendHorizonalIcon } from "lucide-react";
 
 const login = z.object({
   email: z.email("Informe um email válido."),
@@ -15,6 +18,8 @@ const login = z.object({
 type Login = z.infer<typeof login>;
 
 export default function LoginPage() {
+  const [state, setState] = useState<boolean>(false);
+
   const navigate = useNavigate();
 
   const { register, handleSubmit } = useForm<Login>({
@@ -22,8 +27,9 @@ export default function LoginPage() {
   });
 
   function handleInvalid(errors: FieldErrors<Login>) {
-    const firstError = Object.values(errors).find((error) => error?.message)
-      ?.message;
+    const firstError = Object.values(errors).find(
+      (error) => error?.message,
+    )?.message;
 
     NotificationFail(
       "Erro no login",
@@ -84,6 +90,12 @@ export default function LoginPage() {
               type="password"
               className="w-full outline-none border-b border-slate-300 text-muted-foreground"
             />
+            <span
+              onClick={() => setState(true)}
+              className="flex cursor-pointer  justify-end text-sm mt-5 text-muted-foreground hover:opacity-60"
+            >
+              Esqueceu sua senha?
+            </span>
           </div>
           <button
             type="submit"
@@ -102,6 +114,34 @@ export default function LoginPage() {
           </span>
         </form>
       </main>
+      <Sheet open={state} onOpenChange={setState}>
+        <SheetContent side="top">
+          <div className="grid p-2 gap-2 ">
+            <div className="flex text-muted-foreground items-stretch gap-2 p-2 border-2  border-blue-400">
+              <div className="p-1">
+                <InfoIcon />
+              </div>
+              <div className="grid gap-2">
+                <p>Informe seu Email de Cadastro</p>
+
+                <small>1- Enviaremos uma mensagem para seu email.</small>
+
+                <small>2- Crie uma nova senha</small>
+              </div>
+            </div>
+            <div className="flex   gap-2 items-center justify-between">
+              <input
+                placeholder="Informe seu email..."
+                type="text"
+                className="w-full p-1 outline-none border border-slate-300 rounded-[4px] text-blue-900"
+              />
+              <button className="text-muted-foreground p-1.5 border rounded-[4px] cursor-pointer  hover:bg-black hover:text-white">
+                <SendHorizonalIcon />
+              </button>
+            </div>
+          </div>
+        </SheetContent>
+      </Sheet>
     </>
   );
 }

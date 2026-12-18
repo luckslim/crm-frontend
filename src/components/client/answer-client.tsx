@@ -103,7 +103,10 @@ export default function AnswerClient({
           .toLocaleLowerCase()
           .includes("opções não encontradas")
       ) {
-        console.log("Opções do registro:", []);
+        NotificationFail(
+          "Opções não encontradas",
+          "Não há opções disponíveis para este registro.",
+        );
         return [];
       }
 
@@ -132,6 +135,10 @@ export default function AnswerClient({
   async function handleSubmitOption(option: Option) {
     const isFieldValid = await trigger(option.Id);
     if (!isFieldValid) {
+      NotificationFail(
+        "Campo inválido",
+        String(errors[option.Id]?.message ?? "Informe um valor."),
+      );
       return;
     }
 
@@ -143,10 +150,10 @@ export default function AnswerClient({
     });
 
     if (!answer.success) {
-      setError(option.Id, {
-        type: "manual",
-        message: answer.error.issues[0]?.message ?? "Informe um valor.",
-      });
+      const message =
+        answer.error.issues[0]?.message ?? "Informe um valor.";
+      setError(option.Id, { type: "manual", message });
+      NotificationFail("Campo inválido", message);
       return;
     }
 
@@ -178,11 +185,6 @@ export default function AnswerClient({
                       type={option.type}
                       className="w-full rounded-[4px] p-2 text-muted-foreground border-b-2 border-slate-200 outline-none focus:outline-none focus:ring-0 focus-visible:outline-none"
                     />
-                  )}
-                  {errors[option.Id]?.message && (
-                    <small role="alert" className="text-destructive">
-                      {errors[option.Id]?.message}
-                    </small>
                   )}
                 </div>
 

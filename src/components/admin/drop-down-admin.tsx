@@ -1,7 +1,6 @@
 import { useState } from "react";
 import {
   AlarmClockPlusIcon,
-  CalendarArrowRightIcon,
   CreditCardIcon,
   ListIcon,
   LogOutIcon,
@@ -21,11 +20,13 @@ import Cookies from "js-cookie";
 import { useNavigate } from "react-router-dom";
 import SheetTime from "./sheet-time";
 import MessageSheet from "./sheet-message";
+import SheetProfiler from "./sheet-profiler";
 
 export default function DropDownAdmin() {
   const [openSheet, setOpenSheet] = useState(false);
   const [openSheetTimes, setOpenSheetTimes] = useState(false);
   const [openSheetMessage, setOpenSheetMessage] = useState(false);
+  const [openSheetProfile, setOpenSheetProfile] = useState(false);
 
   const navigate = useNavigate();
 
@@ -36,12 +37,11 @@ export default function DropDownAdmin() {
 
   return (
     <>
-      <DropdownMenuContent className="mx-6">
-        <DropdownMenuItem>
+      <DropdownMenuContent className="mx-8">
+        <DropdownMenuItem onClick={() => setOpenSheetProfile(true)}>
           <UserIcon />
           Perfil
         </DropdownMenuItem>
-
         <DropdownMenuItem onSelect={() => setOpenSheet(true)}>
           <ListIcon />
           Ficha
@@ -50,11 +50,6 @@ export default function DropDownAdmin() {
         <DropdownMenuItem onClick={() => setOpenSheetTimes(true)}>
           <AlarmClockPlusIcon />
           Horários
-        </DropdownMenuItem>
-
-        <DropdownMenuItem>
-          <CalendarArrowRightIcon />
-          Agendamentos
         </DropdownMenuItem>
 
         <DropdownMenuItem onClick={() => setOpenSheetMessage(true)}>
@@ -83,6 +78,9 @@ export default function DropDownAdmin() {
       </Sheet>
       <Sheet open={openSheetMessage} onOpenChange={setOpenSheetMessage}>
         <MessageSheet />
+      </Sheet>
+      <Sheet open={openSheetProfile} onOpenChange={setOpenSheetProfile}>
+        <SheetProfiler />
       </Sheet>
     </>
   );

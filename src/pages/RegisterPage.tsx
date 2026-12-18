@@ -24,16 +24,14 @@ type Register = z.infer<typeof registerSchema>;
 export default function RegisterPage() {
   const navigate = useNavigate();
 
-  const {
-    register,
-    handleSubmit,
-  } = useForm<Register>({
+  const { register, handleSubmit } = useForm<Register>({
     resolver: zodResolver(registerSchema),
   });
 
   function handleInvalid(errors: FieldErrors<Register>) {
-    const firstError = Object.values(errors).find((error) => error?.message)
-      ?.message;
+    const firstError = Object.values(errors).find(
+      (error) => error?.message,
+    )?.message;
 
     NotificationFail(
       "Erro no cadastro",
@@ -72,10 +70,15 @@ export default function RegisterPage() {
 
   return (
     <>
-      <div className="p-2" >
-        <button onClick={()=> navigate("/login")} className="flex px-4 py-1 gap-2 rounded-md items-center shadow-md text-muted-foreground cursor-pointer hover:opacity-60"><ArrowLeftIcon size={20}/>Voltar a home</button>
-      </div>
-      <main className="flex h-screen items-center justify-center">
+      <main className="grid">
+        <div className="p-2">
+          <button
+            onClick={() => navigate("/login")}
+            className="shadow-md p-2 cursor-pointer hover:opacity-60"
+          >
+            <ArrowLeftIcon size={20} />
+          </button>
+        </div>
         <form
           onSubmit={handleSubmit(handleRegister, handleInvalid)}
           className="grid  w-full gap-6 p-15"

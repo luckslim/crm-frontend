@@ -3,12 +3,11 @@ import {
   BoxIcon,
   CheckIcon,
   CogIcon,
-  FaceNeutralIcon,
   PlusIcon,
   Trash2Icon,
   XIcon,
 } from "lucide-react";
-import { useContext, useState } from "react";
+import { useContext, useEffect, useState } from "react";
 import { useForm } from "react-hook-form";
 import { z } from "zod";
 import { Button } from "../ui/button";
@@ -81,6 +80,12 @@ export default function Model() {
     queryKey: ["model"],
     queryFn: handleGetModel,
   });
+
+  useEffect(() => {
+    if (dataModel === null) {
+      NotificationFail("Modelo não encontrado", "Não há modelo cadastrado.");
+    }
+  }, [dataModel]);
 
   const deleteModelMutation = useMutation({
     mutationFn: async () => {
@@ -323,9 +328,6 @@ export default function Model() {
           </div>
         ) : (
           <div className="grid gap-1 shadow-md rounded-md p-2">
-            <p className="flex gap-2 items-center text-accent-foreground">
-              Não há modelos <FaceNeutralIcon size={20} />
-            </p>
             <small className="flex gap-2 items-center text-muted-foreground">
               Pesquise um Modelo ou Crie seu próprio modelo de trabalho
             </small>

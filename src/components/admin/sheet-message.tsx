@@ -10,7 +10,7 @@ import {
   Trash2Icon,
   XIcon,
 } from "lucide-react";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useForm } from "react-hook-form";
 import { z } from "zod";
 import { sendMessageToWhatsApp } from "@/features/whatsapp";
@@ -71,11 +71,30 @@ export default function MessageSheet() {
     defaultValues: { message: "" },
   });
 
+  useEffect(() => {
+    const error =
+      createForm.formState.errors.message?.message ||
+      editForm.formState.errors.message?.message;
+    if (error) NotificationFail("Mensagem inválida", error);
+  }, [
+    createForm.formState.errors.message?.message,
+    editForm.formState.errors.message?.message,
+  ]);
+
   const messagesQuery = useQuery({
     queryKey: ["messages"],
     queryFn: handleGetMessages,
     retry: false,
   });
+
+  useEffect(() => {
+    if (messagesQuery.data?.length === 0) {
+      NotificationFail(
+        "Mensagens não encontradas",
+        "Não há mensagens cadastradas.",
+      );
+    }
+  }, [messagesQuery.data]);
 
   const createMessageMutation = useMutation({
     mutationFn: handleCreateMessage,
@@ -219,11 +238,6 @@ export default function MessageSheet() {
             aria-invalid={Boolean(createForm.formState.errors.message)}
             disabled={createMessageMutation.isPending}
           />
-          {createForm.formState.errors.message && (
-            <small className="text-destructive">
-              {createForm.formState.errors.message.message}
-            </small>
-          )}
           <Button
             type="submit"
             disabled={createMessageMutation.isPending}
@@ -241,9 +255,6 @@ export default function MessageSheet() {
             </p>
           ) : messagesQuery.isError ? (
             <div className="grid gap-2 rounded-md p-3 text-sm shadow-md">
-              <p className="text-destructive">
-                Não foi possível carregar mensagens.
-              </p>
               <Button
                 type="button"
                 variant="outline"
@@ -255,7 +266,6 @@ export default function MessageSheet() {
             </div>
           ) : messagesQuery.data.length === 0 ? (
             <div className="grid gap-1 rounded-md p-3 shadow-md">
-              <p className="text-accent-foreground">Não há mensagens</p>
               <small className="text-muted-foreground">
                 Crie uma mensagem para ela aparecer nesta lista.
               </small>
@@ -279,11 +289,6 @@ export default function MessageSheet() {
                       aria-invalid={Boolean(editForm.formState.errors.message)}
                       disabled={editMessageMutation.isPending}
                     />
-                    {editForm.formState.errors.message && (
-                      <small className="text-destructive">
-                        {editForm.formState.errors.message.message}
-                      </small>
-                    )}
                     <div className="flex justify-end gap-2">
                       <Button
                         type="button"

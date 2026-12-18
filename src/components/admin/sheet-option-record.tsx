@@ -1,4 +1,4 @@
-import { FaceNeutralIcon, ListIcon, PlusIcon, TrashIcon } from "lucide-react";
+import { ListIcon, PlusIcon, TrashIcon } from "lucide-react";
 import {
   SheetContent,
   SheetDescription,
@@ -14,6 +14,7 @@ import { Axios } from "@/utils/axios";
 import { NotificationFail, NotificationSuccess } from "@/utils/notification";
 import axios from "axios";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useEffect } from "react";
 const option = z.object({
   option: z.string().min(1),
   type: z.string().min(1),
@@ -52,6 +53,15 @@ export default function SheetOptionRecord() {
     retry: false,
   });
 
+  useEffect(() => {
+    if (dataOption?.length === 0) {
+      NotificationFail(
+        "Opções não encontradas",
+        "Não há opções disponíveis para este registro.",
+      );
+    }
+  }, [dataOption]);
+
   const registerOptionMutation = useMutation({
     mutationFn: handleRegisterOption,
     onSuccess: () => {
@@ -89,6 +99,10 @@ export default function SheetOptionRecord() {
           .toLocaleLowerCase()
           .includes("opções não encontradas")
       ) {
+        NotificationFail(
+          "Opções não encontradas",
+          "Não há opções disponíveis para este registro.",
+        );
         return [];
       }
 
@@ -216,9 +230,6 @@ export default function SheetOptionRecord() {
                   ))
                 : dataOption && (
                     <div className="grid gap-1 shadow-md rounded-md p-2">
-                      <p className="flex gap-2 items-center text-accent-foreground">
-                        Não há opções <FaceNeutralIcon size={20} />
-                      </p>
                       <small className="flex gap-2 items-center text-muted-foreground">
                         Crie suas próprias opções de ficha
                       </small>

@@ -4,11 +4,10 @@ import {
   BoxIcon,
   CheckIcon,
   CogIcon,
-  FaceNeutralIcon,
   PlusIcon,
   XIcon,
 } from "lucide-react";
-import { useContext, useState } from "react";
+import { useContext, useEffect, useState } from "react";
 import { useForm } from "react-hook-form";
 import z from "zod";
 import { Sheet, SheetContent } from "../ui/sheet";
@@ -85,6 +84,12 @@ export default function Group() {
     queryFn: handleGetGroup,
     enabled: modelState.Id !== "undefined",
   });
+
+  useEffect(() => {
+    if (dataGroup?.length === 0) {
+      NotificationFail("Grupos não encontrados", "Não há grupos cadastrados.");
+    }
+  }, [dataGroup]);
 
   const { register, handleSubmit, reset } = useForm<Group>({
     resolver: zodResolver(group),
@@ -354,9 +359,6 @@ export default function Group() {
           </div>
         ) : (
           <div className="grid gap-1 shadow-md rounded-md p-2">
-            <p className="flex gap-2 items-center text-accent-foreground">
-              Não há Grupos <FaceNeutralIcon size={20} />
-            </p>
             <small className="flex gap-2 items-center text-muted-foreground">
               Crie seus próprios Grupos de trabalho
             </small>
