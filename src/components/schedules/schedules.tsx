@@ -6,8 +6,8 @@ import { z } from "zod";
 import {
   BookmarkIcon,
   GripIcon,
-  PlusIcon,
   ScanSearchIcon,
+  SearchIcon,
   SquareIcon,
   UserIcon,
 } from "lucide-react";
@@ -161,11 +161,7 @@ export default function Schedules() {
   ]);
 
   useEffect(() => {
-    if (
-      selectionType === "custom" &&
-      customDays !== "" &&
-      !isCustomDaysValid
-    ) {
+    if (selectionType === "custom" && customDays !== "" && !isCustomDaysValid) {
       NotificationFail(
         "Quantidade de dias inválida",
         "Informe um número de dias entre 2 e 30.",
@@ -263,9 +259,9 @@ export default function Schedules() {
           aria-label="Buscar agendamentos"
           disabled={selectedDays === null || schedulesQuery.isFetching}
           onClick={searchSchedules}
-          className=" cursor-pointer rounded-[4px] border border-slate-300  p-4 text-muted-foreground hover:opacity-60 disabled:cursor-not-allowed disabled:opacity-50"
+          className=" cursor-pointer rounded-[4px] border border-slate-300  p-3.5 text-muted-foreground hover:opacity-60 disabled:cursor-not-allowed disabled:opacity-50"
         >
-          <PlusIcon size={16} />
+          <SearchIcon size={18} />
         </button>
       </div>
 

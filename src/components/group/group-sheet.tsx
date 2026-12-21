@@ -81,7 +81,11 @@ export default function GroupSheet({
   });
 
   const deleteGroupMutation = useMutation({
-    mutationFn: async () => {
+    mutationFn: async (options: {
+      asMigration: boolean;
+      newGroupId: string;
+      newStageId: string;
+    }) => {
       if (!Id) {
         throw new Error("O ID do grupo não está disponível.");
       }
@@ -90,6 +94,7 @@ export default function GroupSheet({
         const accessToken = Cookies.get("token");
         await Axios.delete(`/admin/groups/${Id}`, {
           headers: { Authorization: `Bearer ${accessToken}` },
+          data: options,
         });
       } catch (requestError) {
         NotificationFail(
@@ -230,7 +235,23 @@ export default function GroupSheet({
             {truncateText(Id)?.slice(0, 4)}
           </small>
           <DeleteConfirmationDialog
-            onConfirm={() => deleteGroupMutation.mutate()}
+            enableMigration
+            excludeGroupId={Id}
+            description={`Excluir o grupo "${type}" também pode excluir as etapas e os clientes vinculados. Migre os clientes para preservar seus dados ou prossiga com a exclusão.`}
+            onDeleteOnly={() =>
+              deleteGroupMutation.mutate({
+                asMigration: false,
+                newGroupId: "",
+                newStageId: "",
+              })
+            }
+            onMigrateDelete={(newGroupId, newStageId) =>
+              deleteGroupMutation.mutate({
+                asMigration: true,
+                newGroupId,
+                newStageId,
+              })
+            }
           >
             <button
               type="button"

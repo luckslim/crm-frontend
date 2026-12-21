@@ -132,7 +132,11 @@ export function StageDetails({ Id, groupId, color, name }: stageProps) {
   }, [clients, filteredClients, search]);
 
   const deleteStageMutation = useMutation({
-    mutationFn: async () => {
+    mutationFn: async (options: {
+      asMigration: boolean;
+      newGroupId: string;
+      newStageId: string;
+    }) => {
       if (!Id) {
         throw new Error("O ID da etapa não está disponível.");
       }
@@ -141,6 +145,7 @@ export function StageDetails({ Id, groupId, color, name }: stageProps) {
         const accessToken = Cookies.get("token");
         await Axios.delete(`/admin/stages/${Id}`, {
           headers: { Authorization: `Bearer ${accessToken}` },
+          data: options,
         });
       } catch (requestError) {
         NotificationFail(
@@ -220,7 +225,23 @@ export function StageDetails({ Id, groupId, color, name }: stageProps) {
           </small>
         </div>
         <DeleteConfirmationDialog
-          onConfirm={() => deleteStageMutation.mutate()}
+          enableMigration
+          excludeStageId={Id}
+          description={`Excluir a etapa "${name}" também pode excluir os clientes vinculados a ela. Migre os clientes para preservar seus dados ou prossiga com a exclusão.`}
+          onDeleteOnly={() =>
+            deleteStageMutation.mutate({
+              asMigration: false,
+              newGroupId: "",
+              newStageId: "",
+            })
+          }
+          onMigrateDelete={(newGroupId, newStageId) =>
+            deleteStageMutation.mutate({
+              asMigration: true,
+              newGroupId,
+              newStageId,
+            })
+          }
         >
           <button
             type="button"

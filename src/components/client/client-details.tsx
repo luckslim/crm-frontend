@@ -4,7 +4,9 @@ import axios from "axios";
 import Cookies from "js-cookie";
 import {
   ArrowLeftIcon,
+  ArrowRightIcon,
   ArrowRightLeft,
+  ArrowRightLeftIcon,
   BookmarkIcon,
   CheckIcon,
   LoaderCircle,
@@ -25,6 +27,12 @@ import { truncateText } from "@/utils/text-small";
 import { formatDate } from "@/utils/format-date";
 import { DeleteConfirmationDialog } from "../ui/delete-confirmation-dialog";
 import Schedule from "./shedule";
+import { Button } from "../ui/button";
+import {
+  Dialog,
+  DialogContent,
+  DialogTrigger,
+} from "../ui/dialog";
 
 const answersSchema = z.array(
   z.object({
@@ -114,6 +122,7 @@ export default function ClientDetails({ Id, name }: ClientProps) {
     control: migrationControl,
     handleSubmit: handleMigrationSubmit,
     setValue: setMigrationValue,
+    reset: resetMigration,
     formState: { errors: migrationErrors },
   } = useForm<MigrationForm>({
     resolver: zodResolver(migrationFormSchema),
@@ -210,6 +219,8 @@ export default function ClientDetails({ Id, name }: ClientProps) {
     },
     onSuccess: (_, { stageId }) => {
       NotificationSuccess("Contato migrado!");
+      resetMigration({ groupId: "", stageId: "" });
+      setIsMigrationActive(false);
       queryClient.setQueriesData<{ Id: string; name: string }[]>(
         { queryKey: ["clients", "stage"] },
         (clients) => clients?.filter((client) => client.Id !== Id),
@@ -222,6 +233,10 @@ export default function ClientDetails({ Id, name }: ClientProps) {
             : clients,
       );
       void queryClient.invalidateQueries({ queryKey: ["clients", "stage"] });
+      void queryClient.invalidateQueries({
+        queryKey: ["schedules-by-date"],
+        exact: false,
+      });
       handleSetClientCredential(null);
     },
   });
@@ -554,144 +569,8 @@ export default function ClientDetails({ Id, name }: ClientProps) {
           </div>
         </div>
         <div className="max-h-[90vh] overflow-auto">
-          <div className="grid items-start grid-cols-1 gap-2  p-2">
+          <div className="grid items-start grid-cols-1 gap-2 p-2">
             <Schedule Id={Id} />
-            <div className="grid gap-2 text-lg justify-start">
-              <button
-                type="button"
-                onClick={() => {
-                  if (!isMigrationActive) {
-                    setIsMigrationActive(true);
-                    return;
-                  }
-                  void handleMigrationSubmit((data) =>
-                    migrateRecordMutation.mutate(data),
-                  )();
-                }}
-                disabled={migrateRecordMutation.isPending}
-                className="flex w-fit cursor-pointer items-center gap-2 rounded-[4px] px-4 py-2 text-muted-foreground shadow-md hover:opacity-60 disabled:cursor-not-allowed disabled:opacity-50"
-              >
-                {selectedMigrationGroup && selectedMigrationStage
-                  ? migrateRecordMutation.isPending
-                    ? "Migrando..."
-                    : "Confirmar"
-                  : "Migrar"}
-                <ArrowRightLeft size={16} />
-              </button>
-              {isMigrationActive && (
-                <div className="grid gap-3">
-                  {selectedMigrationGroup ? (
-                    <div className="flex w-fit items-center gap-2 rounded-[4px] p-2 shadow-md">
-                      <BookmarkIcon
-                        fill={selectedMigrationGroup.color}
-                        color={selectedMigrationGroup.color}
-                        size={20}
-                      />
-                      <span>{selectedMigrationGroup.type}</span>
-                      <button
-                        type="button"
-                        onClick={() => {
-                          setMigrationValue("groupId", "", {
-                            shouldValidate: true,
-                          });
-                          setMigrationValue("stageId", "", {
-                            shouldValidate: true,
-                          });
-                        }}
-                        aria-label="Limpar grupo selecionado"
-                        className="cursor-pointer text-muted-foreground hover:opacity-60"
-                      >
-                        <XIcon size={16} />
-                      </button>
-                    </div>
-                  ) : areMigrationGroupsPending ? (
-                    <p role="status" className="text-sm text-muted-foreground">
-                      Carregando grupos...
-                    </p>
-                  ) : migrationGroupsError ? null : migrationGroups?.length ? (
-                    <div className="flex w-full min-w-0">
-                      <div className="flex w-full max-w-[350px] gap-2 overflow-x-auto whitespace-nowrap pb-3">
-                        {migrationGroups.map((group) => (
-                          <button
-                            key={group.Id}
-                            type="button"
-                            onClick={() => {
-                              setMigrationValue("groupId", group.Id, {
-                                shouldValidate: true,
-                              });
-                              setMigrationValue("stageId", "", {
-                                shouldValidate: true,
-                              });
-                            }}
-                            className="flex shrink-0 cursor-pointer items-center gap-2 px-4 py-2 shadow-md hover:opacity-60"
-                          >
-                            <BookmarkIcon
-                              fill={group.color}
-                              color={group.color}
-                              size={20}
-                            />
-                            <span>{group.type}</span>
-                          </button>
-                        ))}
-                      </div>
-                    </div>
-                  ) : null}
-
-                  {selectedMigrationGroup &&
-                    (selectedMigrationStage ? (
-                      <div className="flex w-fit items-center gap-2 rounded-[4px] p-2 shadow-md">
-                        <SquareIcon
-                          fill={selectedMigrationStage.color}
-                          color={selectedMigrationStage.color}
-                          size={20}
-                        />
-                        <span>{selectedMigrationStage.name}</span>
-                        <button
-                          type="button"
-                          onClick={() =>
-                            setMigrationValue("stageId", "", {
-                              shouldValidate: true,
-                            })
-                          }
-                          aria-label="Limpar etapa selecionada"
-                          className="cursor-pointer text-muted-foreground hover:opacity-60"
-                        >
-                          <XIcon size={16} />
-                        </button>
-                      </div>
-                    ) : areMigrationStagesPending ? (
-                      <p
-                        role="status"
-                        className="text-sm text-muted-foreground"
-                      >
-                        Carregando etapas...
-                      </p>
-                    ) : migrationStagesError ? null : migrationStages?.length ? (
-                      <div className="grid max-w-[350px] gap-2">
-                        {migrationStages.map((stage) => (
-                          <button
-                            key={stage.Id}
-                            type="button"
-                            onClick={() =>
-                              setMigrationValue("stageId", stage.Id, {
-                                shouldValidate: true,
-                              })
-                            }
-                            className="flex cursor-pointer items-center gap-2 p-2 text-left shadow-md hover:opacity-60"
-                          >
-                            <SquareIcon
-                              fill={stage.color}
-                              color={stage.color}
-                              size={20}
-                            />
-                            <span>{stage.name}</span>
-                          </button>
-                        ))}
-                      </div>
-                    ) : null)}
-                </div>
-              )}
-            </div>
           </div>
           <div className="grid max-h-[70vh] gap-4 overflow-y-auto p-4">
             {!Id ? null : isAnswersPending ? (
@@ -700,6 +579,148 @@ export default function ClientDetails({ Id, name }: ClientProps) {
               </p>
             ) : (
               <>
+                <Dialog
+                  open={isMigrationActive}
+                  onOpenChange={(open) => {
+                    setIsMigrationActive(open);
+                    if (!open) {
+                      resetMigration({ groupId: "", stageId: "" });
+                    }
+                  }}
+                >
+                  <DialogTrigger asChild>
+                    <Button
+                      variant={"outline"}
+                      className="flex h-5 w-fit items-center justify-start gap-2 p-2 text-muted-foreground"
+                    >
+                      Fazer Migração <ArrowRightLeft size={16} />
+                    </Button>
+                  </DialogTrigger>
+                  <DialogContent>
+                    {!selectedGroupId ? (
+                      <div className="mt-5 flex flex-col gap-1">
+                        <span className="p-1 text-muted-foreground">
+                          Selecione o grupo
+                        </span>
+                        {areMigrationGroupsPending ? (
+                          <p className="p-2 text-sm text-muted-foreground">
+                            Carregando grupos...
+                          </p>
+                        ) : (
+                          migrationGroups?.map((group) => (
+                            <div
+                              key={group.Id}
+                              className="flex items-center justify-between gap-2 rounded-[4px] border border-slate-300 px-2"
+                            >
+                              <div className="flex items-center gap-1">
+                                <BookmarkIcon
+                                  color={group.color || "blue"}
+                                  fill={group.color || "blue"}
+                                />
+                                <p>{group.type}</p>
+                              </div>
+                              <Button
+                                type="button"
+                                variant="outline"
+                                className="h-5"
+                                onClick={() => {
+                                  setMigrationValue("groupId", group.Id);
+                                  setMigrationValue("stageId", "");
+                                }}
+                              >
+                                Selecionar
+                                <ArrowRightIcon />
+                              </Button>
+                            </div>
+                          ))
+                        )}
+                      </div>
+                    ) : !selectedStageId ? (
+                      <div className="mt-5 flex flex-col gap-1">
+                        <span className="p-1 text-muted-foreground">
+                          Selecione a etapa
+                        </span>
+                        {areMigrationStagesPending ? (
+                          <p className="p-2 text-sm text-muted-foreground">
+                            Carregando etapas...
+                          </p>
+                        ) : (
+                          migrationStages?.map((stage) => (
+                            <div
+                              key={stage.Id}
+                              className="flex items-center justify-between gap-2 rounded-[4px] border border-slate-300 px-2"
+                            >
+                              <div className="flex items-center gap-1">
+                                <SquareIcon
+                                  color={stage.color || "blue"}
+                                  fill={stage.color || "blue"}
+                                />
+                                <p>{stage.name}</p>
+                              </div>
+                              <Button
+                                type="button"
+                                variant="outline"
+                                className="h-5"
+                                onClick={() =>
+                                  setMigrationValue("stageId", stage.Id)
+                                }
+                              >
+                                Selecionar
+                                <ArrowRightIcon />
+                              </Button>
+                            </div>
+                          ))
+                        )}
+                        <div className="flex justify-start">
+                          <Button
+                            type="button"
+                            variant="outline"
+                            onClick={() => {
+                              setMigrationValue("stageId", "");
+                              setMigrationValue("groupId", "");
+                            }}
+                          >
+                            <ArrowLeftIcon />
+                            Voltar
+                          </Button>
+                        </div>
+                      </div>
+                    ) : (
+                      <div className="flex flex-col gap-2">
+                        <div className="flex items-center text-muted-foreground">
+                          <div className="flex items-center">
+                            <BookmarkIcon
+                              color={selectedMigrationGroup?.color || "blue"}
+                              fill={selectedMigrationGroup?.color || "blue"}
+                            />
+                            <p>{selectedMigrationGroup?.type}</p>
+                          </div>
+                          <ArrowRightIcon />
+                          <div className="flex items-center">
+                            <SquareIcon
+                              color={selectedMigrationStage?.color || "blue"}
+                              fill={selectedMigrationStage?.color || "blue"}
+                            />
+                            <p>{selectedMigrationStage?.name}</p>
+                          </div>
+                        </div>
+                        <div className="flex justify-end">
+                          <Button
+                            type="button"
+                            variant="outline"
+                            disabled={migrateRecordMutation.isPending}
+                            onClick={handleMigrationSubmit((data) =>
+                              migrateRecordMutation.mutate(data),
+                            )}
+                          >
+                            Confirmar Migração
+                            <ArrowRightLeftIcon />
+                          </Button>
+                        </div>
+                      </div>
+                    )}
+                  </DialogContent>
+                </Dialog>
                 {answers?.map((answer) => {
                   const isEditing = editingAnswerId === answer.Id;
                   const inputType = getInputType(answer.type);

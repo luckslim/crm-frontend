@@ -1,9 +1,10 @@
 import axios from "axios";
 
 export const Axios = axios.create({
-  baseURL: "http://localhost:3333",
+  baseURL: "https://crm-api-infra-by-nestjs.onrender.com",
   timeout: 50000,
-  headers: {'X-Custom-Header': 'foobar'}
+  headers: { "X-Custom-Header": "foobar" },
 });
 
 // https://crm-api-infra-by-nestjs.onrender.com
+// http://localhost:3333
