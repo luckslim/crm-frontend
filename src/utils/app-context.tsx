@@ -68,7 +68,30 @@ const AppProvider = ({ children }: { children: React.ReactNode }) => {
   );
 
   useEffect(() => {
-    void getLoggedInWhatsAppProfileImage().then(setWhatsAppProfileImage);
+    let cancelled = false;
+    let retryTimeout: number | undefined;
+
+    async function findWhatsAppProfileImage() {
+      const imageUrl = await getLoggedInWhatsAppProfileImage();
+
+      if (cancelled) return;
+
+      if (imageUrl) {
+        setWhatsAppProfileImage(imageUrl);
+        return;
+      }
+
+      retryTimeout = window.setTimeout(() => {
+        if (!cancelled) void findWhatsAppProfileImage();
+      }, 750);
+    }
+
+    void findWhatsAppProfileImage();
+
+    return () => {
+      cancelled = true;
+      if (retryTimeout !== undefined) window.clearTimeout(retryTimeout);
+    };
   }, []);
 
   function handleSetWhatsAppProfileImage(url: string | null) {

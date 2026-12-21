@@ -5,7 +5,10 @@ interface ChromeTab {
 
 interface ChromeProfileApi {
   tabs: {
-    query(query: { active: boolean; lastFocusedWindow: boolean }): Promise<ChromeTab[]>;
+    query(query?: {
+      active?: boolean;
+      lastFocusedWindow?: boolean;
+    }): Promise<ChromeTab[]>;
     sendMessage(tabId: number, message: { type: "WHATSAPP_GET_PROFILE_IMAGE" }): Promise<unknown>;
   };
 }
@@ -16,8 +19,11 @@ export async function getLoggedInWhatsAppProfileImage(): Promise<string | null> 
   if (typeof chrome === "undefined" || !chrome.tabs) return null;
 
   try {
-    const tabs = await chrome.tabs.query({ active: true, lastFocusedWindow: true });
-    const whatsappTab = tabs.find((tab) => {
+    const tabs = await chrome.tabs.query({
+      active: true,
+      lastFocusedWindow: true,
+    });
+    const activeWhatsAppTab = tabs.find((tab) => {
       if (!tab.url) return false;
       try {
         return new URL(tab.url).hostname === "web.whatsapp.com";
@@ -25,6 +31,17 @@ export async function getLoggedInWhatsAppProfileImage(): Promise<string | null> 
         return false;
       }
     });
+
+    const whatsappTab =
+      activeWhatsAppTab ??
+      (await chrome.tabs.query({})).find((tab) => {
+        if (!tab.url) return false;
+        try {
+          return new URL(tab.url).hostname === "web.whatsapp.com";
+        } catch {
+          return false;
+        }
+      });
 
     if (!whatsappTab?.id) return null;
 
